@@ -35,9 +35,9 @@ def main() -> None:
                     + " | ".join(pct(r["iou"][c]) for c in CLASS_NAMES)
                     + f" | {pct(r['mean_recall'])} | {pct(r['pixel_accuracy'])} |")
     head = ("| run | input px | best epoch | mIoU | " + " | ".join(f"IoU {c}" for c in CLASS_NAMES)
-            + " | mean recall | pixel acc. |\n|---" + "|---" * (len(CLASS_NAMES) + 6) + "|")
+            + " | mean recall | pixel acc. |\n|---" + "|---" * (len(CLASS_NAMES) + 5) + "|")
     print(f"Split: `{args.split}`\n\n{head}")
-    print("\n".join(rows) if rows else "| _no full evaluation yet_ |" + " |" * (len(CLASS_NAMES) + 6))
+    print("\n".join(rows) if rows else "| _no full evaluation yet_ |" + " |" * (len(CLASS_NAMES) + 5))
 
 
 if __name__ == "__main__":
