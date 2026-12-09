@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+# data and run artefacts are large / regenerable
+data/
+runs/
+*.pt
+*.safetensors
+.ipynb_checkpoints/
