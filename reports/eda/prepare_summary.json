@@ -1,0 +1,27 @@
+{
+  "val_fraction": 0.1,
+  "seed": 0,
+  "test_min1": {
+    "rows": 322,
+    "kept": 322
+  },
+  "test_min2": {
+    "rows": 322,
+    "kept": 322
+  },
+  "test_min3": {
+    "rows": 322,
+    "kept": 322
+  },
+  "train": {
+    "rows": 18130,
+    "dropped_no_label": 2066,
+    "kept": 16064,
+    "missing_rover_or_range_mask": 1,
+    "train": 14387,
+    "val": 1677,
+    "train_groups": 69,
+    "val_groups": 8,
+    "unknown_group": 0
+  }
+}

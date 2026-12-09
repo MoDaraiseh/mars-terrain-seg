@@ -71,3 +71,17 @@ def test_group_split_keeps_groups_disjoint():
     tr, va = group_split(rows, 0.2, seed=0)
     assert {r["group"] for r in tr}.isdisjoint({r["group"] for r in va})
     assert len(tr) + len(va) == 100 and len(va) >= 20
+
+
+def test_group_split_prefers_representative_val():
+    # 20 groups of 10 images: even groups are all soil, odd groups all bedrock -> a good val mixes both.
+    rows = []
+    for g in range(20):
+        for i in range(10):
+            soil = 100 if g % 2 == 0 else 0
+            rows.append({"stem": f"{g}_{i}", "group": f"site{g:03d}", "px_soil": soil, "px_bedrock": 100 - soil,
+                         "px_sand": 0, "px_big_rock": 0})
+    tr, va = group_split(rows, 0.2, seed=0, n_candidates=200)
+    assert {r["group"] for r in tr}.isdisjoint({r["group"] for r in va})
+    soil_share = sum(r["px_soil"] for r in va) / sum(r["px_soil"] + r["px_bedrock"] for r in va)
+    assert soil_share == 0.5 and len(va) == 40
