@@ -9,3 +9,4 @@ runs/
 *.pt
 *.safetensors
 .ipynb_checkpoints/
+*.bundle
