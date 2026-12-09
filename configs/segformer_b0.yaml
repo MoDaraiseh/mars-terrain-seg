@@ -1,0 +1,56 @@
+# SegFormer-B0 baseline on AI4Mars MSL (Hugging Face hassanjbara/AI4MARS @ 93dbb79).
+# Hardware settings live in `hardware_presets`; `hardware: auto` picks `t4` when CUDA is
+# available and `cpu_smoke` otherwise. Override anything from the CLI, e.g.
+#   python scripts/train.py --config configs/segformer_b0.yaml --set train.epochs=5 data.image_size=384
+name: segformer_b0
+seed: 0
+device: auto          # auto | cuda | cpu
+hardware: auto        # auto | cpu_smoke | t4 | <any preset below>
+output_dir: runs
+
+data:
+  root: data/processed
+  train_split: train
+  val_split: val
+  test_splits: [test_min3, test_min2, test_min1]   # min3 = JPL's headline set
+  image_size: 512
+  zoom_min: 1.0       # 1.0: crop sees the whole (short side of the) image
+  zoom_max: 2.0       # 2.0: native resolution for 1024 px images at image_size 512
+  hflip_p: 0.5
+  brightness: 0.2
+  contrast: 0.2
+  max_train_samples: null
+  max_val_samples: null
+  max_test_samples: null
+  num_workers: 2
+
+model:
+  name: segformer
+  pretrained: nvidia/mit-b0   # ImageNet-1k MiT-b0 encoder; decoder head is newly initialised
+
+train:
+  epochs: 20
+  batch_size: 8
+  lr: 6.0e-5
+  head_lr_mult: 10.0
+  weight_decay: 0.01
+  warmup_steps: 500
+  poly_power: 1.0
+  amp: true
+  class_weights: none   # none | composition (paper: w = 1 - class share of training pixels)
+  grad_clip: null
+
+eval:
+  batch_size: 8
+  every_epochs: 1
+
+hardware_aliases: {gpu: t4, cpu: cpu_smoke}
+hardware_presets:
+  cpu_smoke:              # laptop without CUDA: proves the pipeline end to end, NOT a result
+    data: {image_size: 128, max_train_samples: 16, max_val_samples: 4, max_test_samples: 8, num_workers: 0}
+    train: {epochs: 1, batch_size: 2, warmup_steps: 2, amp: false}
+    eval: {batch_size: 2}
+  t4:                     # Colab / Kaggle NVIDIA T4, 16 GB
+    data: {image_size: 512, num_workers: 2}
+    train: {batch_size: 16, amp: true}
+    eval: {batch_size: 8}
