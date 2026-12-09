@@ -37,6 +37,8 @@ def main() -> None:
     p.add_argument("--preset", default=None, help="hardware preset name (default: from config / device)")
     p.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE", help="dotted config overrides")
     p.add_argument("--resume", type=Path, default=None, help="run directory to resume (uses its saved config)")
+    p.add_argument("--stop-after-epoch", type=int, default=None,
+                   help="exit cleanly after this epoch index (e.g. to fit a time-limited Colab session); resume later")
     args = p.parse_args()
 
     if args.resume:
@@ -106,6 +108,9 @@ def main() -> None:
         torch.save({"model": model.state_dict(), "optimizer": opt.state_dict(), "scheduler": sched.state_dict(),
                     "scaler": scaler.state_dict(), "epoch": epoch, "best_val_miou": best,
                     "torch_rng": torch.get_rng_state(), "loader_rng": g.get_state()}, last)
+        if args.stop_after_epoch is not None and epoch >= args.stop_after_epoch and epoch + 1 < t["epochs"]:
+            print(f"stopping after epoch {epoch} as requested; continue with --resume {run}")
+            return
     print(f"done. best val mIoU: {best:.4f}  checkpoints in {run}")
 
 

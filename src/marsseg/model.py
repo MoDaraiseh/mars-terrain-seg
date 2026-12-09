@@ -17,8 +17,11 @@ class SegFormer(nn.Module):
 
         labels = {"id2label": dict(enumerate(CLASS_NAMES)), "label2id": {n: i for i, n in enumerate(CLASS_NAMES)}}
         if pretrained:
-            self.net = SegformerForSemanticSegmentation.from_pretrained(
-                pretrained, num_labels=NUM_CLASSES, **labels, **(config_overrides or {}))
+            cfg = SegformerConfig.from_pretrained(pretrained)
+            cfg.id2label, cfg.label2id = labels["id2label"], labels["label2id"]  # also sets num_labels = 4
+            for k, v in (config_overrides or {}).items():
+                setattr(cfg, k, v)
+            self.net = SegformerForSemanticSegmentation.from_pretrained(pretrained, config=cfg)
         else:  # random init, used by tests and offline smoke checks
             cfg = SegformerConfig(num_labels=NUM_CLASSES, **labels, **(config_overrides or {}))
             self.net = SegformerForSemanticSegmentation(cfg)
