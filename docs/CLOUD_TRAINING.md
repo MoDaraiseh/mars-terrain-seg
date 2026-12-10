@@ -46,5 +46,7 @@ How it differs from the Colab notebook:
 Both notebooks were executed outside Colab/Kaggle, in a Colab-like environment (Python 3.13, torch 2.14.1 on CPU,
 `cpu_smoke` preset; Kaggle with simulated `/kaggle/input` and `/kaggle/working`). Covered: quick check; a stop and
 automatic resume (on Kaggle: in a fresh session from the attached output, with losses identical to an uninterrupted
-run); evaluation; and the results table. **Neither has run on a real T4 yet**, so GPU memory use and time per epoch
+run); evaluation; and the results table. Losses there differ slightly from the pinned Python 3.11 / torch 2.15.0
+environment (epoch 0: 1.2427 vs 1.2303; same code and data, so the versions are the cause); within one environment
+they are exactly repeatable. **Neither has run on a real T4 yet**, so GPU memory use and time per epoch
 at 512 px / batch 16 are unmeasured; the first epoch's `seconds` field in `metrics.jsonl` will tell.
