@@ -165,16 +165,30 @@ How it behaves:
 results table all ran. It has **not yet run on a real Colab T4**, so GPU memory use and time per epoch at 512 px /
 batch 16 are still unmeasured. The first epoch's `seconds` field will tell you.
 
-**Kaggle** works with the same scripts (no notebook yet): set `output_dir=/kaggle/working/runs`, and
-`--set data.num_workers=4` since Kaggle gives 4 CPU cores:
+### On Kaggle (T4): `kaggle/train_t4.ipynb`
 
-```bash
-git clone <your-repo-url> mars-terrain-seg && cd mars-terrain-seg
-grep -v '^torch==' requirements.txt > requirements-colab.txt && pip install -q -r requirements-colab.txt && pip install -q -e . --no-deps
-python scripts/download_data.py && python scripts/prepare_data.py && rm -rf data/raw
-python scripts/train.py --config configs/segformer_b0.yaml --preset t4 --set output_dir=/kaggle/working/runs data.num_workers=4
-python scripts/evaluate.py --run /kaggle/working/runs/<run-id>
-```
+1. Upload `mars-terrain-seg.bundle` as a private Kaggle *Dataset* and add it to the notebook as an input. The notebook
+   finds it anywhere under `/kaggle/input`. Alternatively, set `REPO_SOURCE` to a GitHub URL.
+2. In the notebook's settings: *Accelerator → GPU T4 x2* (training uses one GPU) and *Internet → On*. Kaggle may ask
+   for phone verification first.
+3. Run interactively with `QUICK_CHECK = True`, then set it to `False` and use *Save Version → Save & Run All* for the
+   real run, which runs in the background.
+
+How it differs from the Colab notebook:
+- **Storage:** there is no Drive. Code and data (~12 GB) go to `/tmp/marsseg`, which is not saved. Only run folders
+  (~60 MB each) go to `/kaggle/working`, which is saved as the version's output. The notebook checks free space and
+  internet access up front.
+- **Data without downloading:** if you attach a Dataset containing the 16 parquet files, it is used instead of the
+  Hugging Face download.
+- **Resuming:** if a version ends before the last epoch (time limit or `STOP_AFTER_EPOCH`), add that version's output
+  as an input and run again. Unfinished runs under `/kaggle/input` are copied back, re-pointed at the new session's
+  data, and resumed.
+
+**Tested so far:** executed outside Kaggle in the same Colab-like environment (Kaggle's image is built on Colab's)
+with simulated `/kaggle/input` and `/kaggle/working`. Covered: quick check; a version stopped after epoch 0, then
+resumed in a fresh session from its attached output, with losses identical to an uninterrupted run; evaluation; and
+the results table. **Not yet run on Kaggle itself**, and Kaggle's current session and disk limits could not be checked
+from here.
 
 ## Evaluation
 
@@ -192,7 +206,7 @@ headline.** Overall pixel accuracy is reported last, because the majority classe
 ## Results
 
 **No full training run has been done yet**, so the table is empty on purpose. It will be filled from
-`scripts/results_table.py` (the last cell of `colab/train_t4.ipynb` prints it) after the T4 run.
+`scripts/results_table.py` (the last cell of the Colab or Kaggle notebook prints it) after the T4 run.
 
 Split: `test_min3`
 
@@ -257,6 +271,7 @@ scripts/                     download_data, prepare_data, eda, train, evaluate, 
 tests/                       pytest: masking, transforms, dataset/split, metrics/loss, config/model
 notebooks/eda.ipynb          displays reports/eda (EDA only)
 colab/train_t4.ipynb         T4 training + evaluation on Google Colab
+kaggle/train_t4.ipynb        T4 training + evaluation on Kaggle
 reports/eda/                 EDA outputs (committed)
 runs/                        training runs (git-ignored)
 ```
