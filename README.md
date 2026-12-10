@@ -39,9 +39,9 @@ and turned into traversal costs, where big rock and unseen ground are obstacles 
 
 ## Contents
 
-[Quick start](#quick-start) · [Pipeline](#pipeline) · [M1: segmentation](#m1-terrain-segmentation) ·
+[Quick start](#quick-start) · [Pipeline](#pipeline) · [Dataset](#dataset) · [M1: segmentation](#m1-terrain-segmentation) ·
 [Results](#results) · [M2: cost grid](#m2-traversability-cost-grid) · [Reproducibility](#reproducibility) ·
-[Limitations](#known-limitations) · [Layout](#repository-layout) · [References](#references)
+[Limitations](#known-limitations) · [Roadmap](#roadmap) · [Layout](#repository-layout) · [References](#references)
 
 ## Quick start
 
@@ -77,6 +77,20 @@ NAVCAM image ─► SegFormer-B0 ─► class probabilities ─► per-cell cost
                                        ▲                         ▲                   (M3)
 PDS label ─► CAHVOR camera model ──────┴── grid cell → pixel ────┘
 ```
+
+## Dataset
+
+This project uses **AI4Mars**, a terrain-labelling dataset made by NASA's Jet Propulsion Laboratory from Mars rover
+images. Training labels were crowdsourced, and the test set was labelled by experts. The full dataset is
+[Zenodo record 15995036](https://zenodo.org/records/15995036) (CC-BY-4.0). This project currently uses the MSL part
+(v0.1) through the Hugging Face mirror [`hassanjbara/AI4MARS`](https://huggingface.co/datasets/hassanjbara/AI4MARS).
+No data is stored in this repository; `scripts/download_data.py` fetches it into `data/`.
+
+If you use the data, please cite the dataset paper:
+
+> R. M. Swan, D. Atha, H. A. Leopold, M. Gildner, S. Oij, C. Chiu, M. Ono. *AI4MARS: A Dataset for Terrain-Aware
+> Autonomous Driving on Mars.* Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition
+> (CVPR) Workshops, 2021.
 
 ## M1: terrain segmentation
 
@@ -286,6 +300,8 @@ flat-ground range of the same pixels, all pixels pooled (rover body excluded):
 
 ## Roadmap
 
+- **M2–M3 planner integration:** my A* package [MoDaraiseh/astar-planner](https://github.com/MoDaraiseh/astar-planner)
+  (`gridplan`). M2 already builds its `OccupancyGrid` cost grids; M3 will plan paths on them.
 - **M3:** plan with `gridplan` A* on the cost grid and draw the path back onto the image.
   `marsseg.projection.GroundLookup` records which pixel each grid cell came from, and `CahvorCamera.project` maps grid
   points to pixels.
