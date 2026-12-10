@@ -1,0 +1,127 @@
+/* Excerpt of the PDS label of NLB_577089970EDR_F0691858NCAM00286M1 (MSL NAVCAM EDR, public PDS data), used as a test fixture. */
+PDS_VERSION_ID                    = PDS3
+
+/* FILE DATA ELEMENTS */
+
+RECORD_TYPE                       = FIXED_LENGTH
+RECORD_BYTES                      = 2048
+FILE_RECORDS                      = 1046
+LABEL_RECORDS                     = 14
+
+/* POINTERS TO DATA OBJECTS */
+
+^IMAGE_HEADER                = ("NLB_577089970EDR_F0691858NCAM00286M1.IMG"
+                                     ,15)
+^IMAGE                       = ("NLB_577089970EDR_F0691858NCAM00286M1.IMG"
+                                     ,23)
+
+/* IDENTIFICATION DATA ELEMENTS */
+
+MSL:ACTIVE_FLIGHT_STRING_ID       = B
+DATA_SET_ID                       = "MSL-M-NAVCAM-2-EDR-V1.0"
+DATA_SET_NAME                     = "MSL MARS NAVIGATION CAMERA 2 EDR V1.0"
+COMMAND_SEQUENCE_NUMBER           = 0
+FRAME_ID                          = "LEFT"
+FRAME_TYPE                        = STEREO
+GEOMETRY_PROJECTION_TYPE          = RAW
+IMAGE_ID                          = "111"
+IMAGE_TYPE                        = REGULAR
+MSL:IMAGE_ACQUIRE_MODE            = IMAGE
+INSTRUMENT_HOST_ID                = "MSL"
+INSTRUMENT_HOST_NAME              = "MARS SCIENCE LABORATORY"
+INSTRUMENT_ID                     = "NAV_LEFT_B"
+INSTRUMENT_NAME                   = "NAVIGATION CAMERA LEFT STRING B"
+GROUP                             = GEOMETRIC_CAMERA_MODEL_PARMS
+  CALIBRATION_SOURCE_ID           = "7"
+  ^MODEL_DESC                     = "GEOMETRIC_CM.TXT"
+  MODEL_TYPE                      = CAHVOR
+  MODEL_COMPONENT_ID              = ("C","A","H","V","O","R")
+  MODEL_COMPONENT_NAME            = ("CENTER","AXIS","HORIZONTAL",
+                                     "VERTICAL","OPTICAL","RADIAL")
+  MODEL_COMPONENT_1               = (1.04574,0.602262,-1.91038)
+  MODEL_COMPONENT_2               = (0.316425,0.917148,0.242278)
+  MODEL_COMPONENT_3               = (-997.134,864.976,121.358)
+  MODEL_COMPONENT_4               = (60.6617,180.505,1310.0)
+  MODEL_COMPONENT_5               = (0.316427,0.917147,0.242278)
+  MODEL_COMPONENT_6               = (0.0,0.000113963,0.00639738)
+  MSL:MODEL_TRANSFORM_VECTOR      = (0.804454,0.559293,-1.90608)
+  MSL:MODEL_TRANSFORM_QUATERNION  = (0.80891,0.0720765,-0.101478,0.574606)
+  REFERENCE_COORD_SYSTEM_NAME     = "ROVER_NAV_FRAME"
+  REFERENCE_COORD_SYSTEM_INDEX    = (69,1858,6,0,0,0,4,0,0,0)
+  MSL:INTERPOLATION_METHOD        = ONBOARD
+  MSL:INTERPOLATION_VALUE         = -4.40365
+END_GROUP                         = GEOMETRIC_CAMERA_MODEL_PARMS
+
+/* COORDINATE SYSTEM STATE: ROVER */
+
+GROUP                             = ROVER_COORD_SYSTEM_PARMS
+  MSL:SOLUTION_ID                 = "telemetry"
+  COORDINATE_SYSTEM_NAME          = "ROVER_NAV_FRAME"
+  COORDINATE_SYSTEM_INDEX         = (69,1858,6,0,0,0,4,0,0,0)
+  COORDINATE_SYSTEM_INDEX_NAME    = ("SITE","DRIVE","POSE","ARM","CHIMRA",
+                                     "DRILL","RSM","HGA","DRT","IC")
+  ORIGIN_OFFSET_VECTOR            = (23.3435,90.5772,-3.3985)
+  ORIGIN_ROTATION_QUATERNION      = (0.203292,-0.0599566,0.0638418,0.975193)
+  POSITIVE_AZIMUTH_DIRECTION      = CLOCKWISE
+  POSITIVE_ELEVATION_DIRECTION    = UP
+  QUATERNION_MEASUREMENT_METHOD   = FINE
+  REFERENCE_COORD_SYSTEM_NAME     = "SITE_FRAME"
+  REFERENCE_COORD_SYSTEM_INDEX    = 69
+END_GROUP                         = ROVER_COORD_SYSTEM_PARMS
+
+/* COORDINATE SYSTEM STATE: SITE */
+
+GROUP                             = SITE_COORD_SYSTEM_PARMS
+  MSL:SOLUTION_ID                 = "telemetry"
+  COORDINATE_SYSTEM_NAME          = "SITE_FRAME"
+  COORDINATE_SYSTEM_INDEX         = 69
+  COORDINATE_SYSTEM_INDEX_NAME    = "SITE"
+  ORIGIN_OFFSET_VECTOR            = (209.244,169.345,12.7629)
+  ORIGIN_ROTATION_QUATERNION      = (1.0,0.0,0.0,0.0)
+  POSITIVE_AZIMUTH_DIRECTION      = CLOCKWISE
+  POSITIVE_ELEVATION_DIRECTION    = UP
+  REFERENCE_COORD_SYSTEM_NAME     = "SITE_FRAME"
+  REFERENCE_COORD_SYSTEM_INDEX    = 68
+END_GROUP                         = SITE_COORD_SYSTEM_PARMS
+GROUP                             = ROVER_DERIVED_GEOMETRY_PARMS
+  INSTRUMENT_AZIMUTH              = 71.1732 <deg>
+  INSTRUMENT_ELEVATION            = -14.4588 <deg>
+  REFERENCE_COORD_SYSTEM_INDEX    = (69,1858,6,0,0,0,4,0,0,0)
+  REFERENCE_COORD_SYSTEM_NAME     = "ROVER_NAV_FRAME"
+  SOLAR_AZIMUTH                   = 126.987 <deg>
+  SOLAR_ELEVATION                 = 54.479 <deg>
+  SUN_VIEW_DIRECTION              = (-0.349552,0.464086,-0.813903)
+END_GROUP                         = ROVER_DERIVED_GEOMETRY_PARMS
+
+/* DERIVED GEOMETRY DATA ELEMENTS: SITE FRAME */
+
+GROUP                             = SITE_DERIVED_GEOMETRY_PARMS
+  INSTRUMENT_AZIMUTH              = 224.876 <deg>
+  INSTRUMENT_ELEVATION            = -17.0364 <deg>
+  POSITIVE_AZIMUTH_DIRECTION      = CLOCKWISE
+  REFERENCE_COORD_SYSTEM_INDEX    = 69
+  REFERENCE_COORD_SYSTEM_NAME     = "SITE_FRAME"
+  SOLAR_AZIMUTH                   = 286.722 <deg>
+  SOLAR_ELEVATION                 = 44.8311 <deg>
+END_GROUP                         = SITE_DERIVED_GEOMETRY_PARMS
+OBJECT                            = IMAGE
+  INTERCHANGE_FORMAT              = BINARY
+  LINES                           = 1024
+  LINE_SAMPLES                    = 1024
+  SAMPLE_TYPE                     = MSB_INTEGER
+  SAMPLE_BITS                     = 16
+  BANDS                           = 1
+  BAND_STORAGE_TYPE               = BAND_SEQUENTIAL
+  MEAN                            = 957.1177
+  MEDIAN                          = 877
+  MAXIMUM                         = 4086
+  MINIMUM                         = 184
+  STANDARD_DEVIATION              = 359.0936
+  CHECKSUM                        = 1003609677
+  FIRST_LINE                      = 1
+  FIRST_LINE_SAMPLE               = 1
+  INVALID_CONSTANT                = 0.0
+  MISSING_CONSTANT                = 0.0
+  SAMPLE_BIT_MASK                 = 2#0000111111111111#
+END_OBJECT                        = IMAGE
+END

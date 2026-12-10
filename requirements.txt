@@ -9,3 +9,4 @@ pyarrow==26.0.1
 pyyaml==6.0.4
 matplotlib==3.11.2
 tqdm==4.70.1
+astar-planner @ git+https://github.com/MoDaraiseh/astar-planner@6cf1a34fab05b4e0177dde9ba39d420a5b8f2891  # gridplan v0.2.0 (imports as gridplan)
