@@ -1,12 +1,37 @@
+# Python and tooling
 .venv/
 __pycache__/
 *.pyc
-.pytest_cache/
 *.egg-info/
-# data and run artefacts are large / regenerable
-/data/
-runs/
-*.pt
-*.safetensors
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
 .ipynb_checkpoints/
+
+# Data: the AI4Mars download, PDS files and the Hugging Face cache (written under data/raw/.cache).
+# Anchored to the repo root so tests/data/ (small test fixtures) stays tracked.
+/data/
+.cache/
+hf_cache/
+
+# Model weights and training outputs
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+runs/
+wandb/
+lightning_logs/
+outputs/
+
+# Secrets and local environment files
+.env
+.env*
+*.pem
+*.key
+secrets/
+credentials*.json
+
+# Local git bundles
 *.bundle
