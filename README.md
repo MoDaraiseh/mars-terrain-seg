@@ -7,7 +7,7 @@ traversability cost grid and plan paths on it with [`gridplan`](https://github.c
 | Milestone | Status |
 |---|---|
 | **M1** data pipeline, EDA, SegFormer-B0 baseline, evaluation | code done and tested; **full training not run yet** (see [Results](#results)) |
-| M2 class → cost mapping, flat-ground homography to a top-down grid | planned |
+| **M2** class → cost mapping, flat-ground projection to a top-down grid | done and checked against MSL stereo range; demo uses ground-truth labels until a trained model exists (see [M2](#m2-traversability-cost-grid)) |
 | M3 `gridplan` A* on that grid, path drawn on the image | planned |
 | M4 run on my ROS 2 rover's camera | planned |
 
@@ -237,6 +237,97 @@ What can and cannot be compared:
 - Our training data is the HF v0.1 merged release with our own site-held-out val split; JPL's exact training split and
   label version may differ, and the architecture differs. Treat the comparison as indicative.
 
+## M2: traversability cost grid
+
+```
+image ─► classes (labels, or model probabilities) ─► per-pixel cost / obstacle
+                       │
+PDS camera model ──────┴─► each grid cell centre → CAHVOR projection → pixel → value
+```
+
+**Camera geometry.** Every AI4Mars image is a Curiosity NAVCAM EDR. Its PDS label carries the CAHVOR camera model (in
+`ROVER_NAV_FRAME`) and the rover attitude quaternion. `scripts/fetch_camera_models.py` finds the labels in the
+`MSLNAV_0XXX` index and caches them in `data/processed/cameras.json`. That covers all 1,999 test + val images; 2 val
+images have no camera model (`MODEL_TYPE = NONE`) and are skipped. `marsseg.camera.CahvorCamera` implements projection
+(radial distortion included), ray inversion and the ground homography. The tests check it against the label's own
+derived pointing angles.
+
+**Ground grid.** It is flat ground for v1 (`marsseg.projection`). The plane is z = 0 of `ROVER_NAV_FRAME`, the
+nominal surface under the rover (`ground: rover`); a gravity-level plane through the same point (`ground: level`) is
+also available. The grid frame follows ROS REP-103: x forward, y **left**, origin under the rover. Cells are 0.1 m on
+a ±30 m square (NAVCAM pans, so an image can face any direction). Arrays are (rows = y, cols = x) with `origin` at
+the outer corner of cell (0, 0), as in `gridplan`. Each cell centre is projected into the image and takes the class
+of the pixel it lands on. Cells behind the camera, outside the image, or more than `max_range_m` = 30 m from the
+camera are unknown.
+
+**Costs** (`configs/costmap.yaml`, `marsseg.costs`). These are design choices, not measurements:
+
+| class | cost in [0, 1] | `gridplan` step cost (weight 4) |
+|---|---|---|
+| soil | 0.1 | 1.4 × step |
+| bedrock | 0.3 | 2.2 × step |
+| sand | 0.8 | 4.2 × step |
+| big rock | obstacle | blocked |
+| unknown (unlabelled, rover, >30 m, out of view) | obstacle | blocked |
+
+Unknown space under the rover itself (radius `start_free_radius_m` = 1.5 m) counts as traversable at cost 0.3,
+because the rover is standing on it. With model output, a cell is an obstacle when P(big rock) ≥ 0.5; otherwise its
+cost is the probability-weighted mean over the other classes.
+
+- `TerrainCostmap.to_gridplan()` returns a `gridplan.OccupancyGrid` with costs attached. The tests run
+  `gridplan.astar` on it: the planner goes around big rock, and prefers a soil detour over crossing sand.
+- `to_ros_costmap()` returns `nav_msgs/OccupancyGrid` data: −1 unknown, 100 lethal, 0–98 cost. Read it back with
+  `gridplan.ros.grid_from_msg(..., occupied_threshold=100)`. The default threshold of 50 would block sand.
+
+```bash
+python scripts/fetch_camera_models.py --splits test_min1 val   # ~2,000 small PDS labels
+python scripts/make_costmaps.py                                # ground truth → reports/m2/costmaps/
+python scripts/make_costmaps.py --run runs/<run>               # a trained model's predictions instead
+```
+
+![Cost map demo](reports/m2/costmaps/NLB_556756244EDR_F0651642NCAM00285M1.png)
+
+### How good is flat ground? Checked against MSL stereo range
+
+`scripts/check_stereo_range.py` downloads the PDS NAVCAM range maps (`RNG_F`: stereo distance from the camera, on the
+EDR's own pixel grid) for 60 seeded test/val images. It then compares them with the flat-ground range of the same
+pixels, all pixels pooled (rover body excluded):
+
+| true range | pixels | rover plane: median / p90 rel. error | rover plane: ray misses the plane | level plane: median / p90 |
+|---|---|---|---|---|
+| 0-5 m | 18,487,779 | 2.8% / 10% | 0.0% | 17.4% / 34% |
+| 5-10 m | 6,576,196 | 12.1% / 40% | 0.0% | 26.8% / 91% |
+| 10-20 m | 3,699,638 | 30.6% / 188% | 6.5% | 40.7% / 199% |
+| 20-30 m | 1,388,273 | 45.0% / 135% | 18.6% | 60.8% / 169% |
+
+- The products' range origin matches our camera centre to 0.5 mm on every
+  image. Camera model, frames and quaternion handling are right; the error above comes from the terrain not being flat.
+- **Flat ground is good up to ~5 m, rough at 5–10 m and unreliable beyond 10 m.** The rover plane beats the level
+  plane at every range (presumably because the nearby ground is tilted like the rover standing on it), so `rover`
+  is the default.
+- The AI4Mars ">30 m" mask follows stereo range. 87.5% of pixels with
+  stereo range > 30 m are masked, against 0.7% of those within 30 m.
+  71% of masked pixels have no stereo range at all (sky, far terrain,
+  stereo gaps).
+- That is why `scripts/validate_projection.py`, which measures where the mask edge lands on flat ground
+  (`reports/m2/projection_check.png`), shows such a wide spread. The median is 27.9 m on the rover plane, but the
+  10th–90th percentile range is 12–122 m.
+
+![Flat-ground error vs stereo range](reports/m2/stereo_check.png)
+
+### M2 limitations / open points for M3
+
+- **Far cells are approximate.** Planning far ahead on a single flat-ground image is optimistic. Options for v2: use
+  MSL's stereo products from the same PDS archive (range maps existed for all 60 sampled images, and an `XYZ_F`
+  product was present for the one image checked), or limit `max_range_m` to ~10 m.
+- **Near-field gap.** In the four demo frames the nearest labelled ground is 2.1–2.9 m from the rover origin: the
+  closest ground lies below the camera's view or behind the rover body. The 1.5 m start disc therefore does not reach it, and with unknown =
+  obstacle A* cannot leave the start. M3 has to bridge this, for example with a larger assumed-free radius or by
+  combining several images.
+- One image at a time; no mosaicking of several NAVCAM frames.
+- The demo shows ground-truth labels only. The costmaps from model predictions are only as good as the (not yet
+  trained) segmentation model.
+
 ## Known limitations
 
 - **No GPU results yet.** M1 code is complete and tested on CPU; the baseline numbers depend on a T4 run.
@@ -252,35 +343,42 @@ What can and cannot be compared:
 - **HF version is v0.1, MSL-only.** The v0.6 release on Zenodo (16.2 GB merged zip; adds MER and Perseverance) is not used yet.
 - Integrated-GPU laptops (AMD Radeon) aren't used for acceleration; local runs are CPU smoke tests only.
 
-## Designed for M2–M4
+## Designed for M3–M4
 
 - `marsseg.constants` defines class IDs, names and colours once, for the cost map and visualisation to reuse.
-- `marsseg.inference.predict(model, image, size)` returns the **class map and per-class probabilities at the input
-  resolution**, so M2 can derive costs from probabilities (e.g. expected cost, or "obstacle if P(big rock) > τ") and
-  warp them to a top-down grid with a homography.
-- Ignored regions (rover, >30 m) are explicit, so M2 can mark them unknown rather than free.
-- The config keeps model and data settings separate, so a `costs:` / `projection:` section can be added without
-  touching training.
+- `marsseg.inference.predict(model, image, size)` returns the class map and per-class probabilities at the input
+  resolution. `marsseg.costs.costmap_from_probs` turns them into costs.
+- `marsseg.projection.GroundLookup` records which pixel each grid cell came from. M3 can therefore draw a planned path
+  back onto the image: `marsseg.camera.CahvorCamera.project` maps grid points to pixels.
+- `CahvorCamera.from_pinhole(K, R, C, w, h)` builds the same camera model from an ordinary calibrated pinhole camera,
+  such as the ROS 2 rover camera in M4.
 
 ## Repository layout
 
 ```
 configs/segformer_b0.yaml    model, data, training settings + hardware presets
+configs/costmap.yaml         M2: grid, ground model, class costs, unknown policy
 src/marsseg/                 constants, masking, transforms, dataset, prepare, model, metrics, engine, inference, config, runs
+                             M2: pds (PDS labels), camera (CAHVOR), projection (ground grid), costs (cost grid, exports)
 scripts/                     download_data, prepare_data, eda, train, evaluate, results_table
-tests/                       pytest: masking, transforms, dataset/split, metrics/loss, config/model
+                             M2: fetch_camera_models, make_costmaps, validate_projection, check_stereo_range
+tests/                       pytest: masking, transforms, dataset/split, metrics/loss, config/model, pds, camera/projection, costs
 notebooks/eda.ipynb          displays reports/eda (EDA only)
 colab/train_t4.ipynb         T4 training + evaluation on Google Colab
 kaggle/train_t4.ipynb        T4 training + evaluation on Kaggle
 reports/eda/                 EDA outputs (committed)
+reports/m2/                  M2 cost-map demo and projection checks (committed)
 runs/                        training runs (git-ignored)
 ```
 
-Run the tests with `pytest -q` (29 tests, ~3 s, no data or network needed).
+Run the tests with `pytest -q` (49 tests, ~5 s, no data or network needed; the cost tests need `gridplan`, which
+`requirements.txt` installs from GitHub).
 
 ## References
 
 - R. M. Swan, D. Atha, H. A. Leopold, M. Gildner, S. Oij, C. Chiu, M. Ono. *AI4MARS: A Dataset for Terrain-Aware
   Autonomous Driving on Mars.* CVPR Workshops (AI4Space), 2021.
 - AI4Mars dataset, NASA JPL. Zenodo record 15995036 (v0.6, CC-BY-4.0); HF mirror `hassanjbara/AI4MARS` (v0.1 MSL).
+- MSL NAVCAM EDR and RDR archives (`MSLNAV_0XXX`, `msl_navcam_processed`) on the PDS Imaging Node, with their
+  `MSL_COORDINATE_FRAMES.PDF` and `GEOMETRIC_CM.TXT` documents (frames, CAHVOR conventions).
 - E. Xie et al. *SegFormer: Simple and Efficient Design for Semantic Segmentation with Transformers.* NeurIPS 2021.
