@@ -13,7 +13,7 @@ traversability cost grid and plan paths on it with [`gridplan`](https://github.c
 
 ## Setup
 
-Python 3.11. With [uv](https://docs.astral.sh/uv/):
+Python 3.11 (developed and tested on 3.11; the Colab notebook was also tested on 3.13). With [uv](https://docs.astral.sh/uv/):
 
 ```bash
 uv venv -p 3.11 .venv && source .venv/bin/activate
@@ -143,22 +143,38 @@ losses and val mIoU, and a run stopped with `--stop-after-epoch` and resumed mat
 GPU, cuDNN is set to deterministic mode, but bilinear-upsampling backward and fp16 kernels are not bit-deterministic,
 so expect small run-to-run differences there.
 
-### On Colab or Kaggle (T4)
+### On Colab (T4): `colab/train_t4.ipynb`
 
-This repo is local-only for now; push it to GitHub (or upload it) first. Then, in a GPU notebook:
+The notebook runs the whole T4 job: clone → install → data → train → evaluate → results table.
+
+1. Upload `mars-terrain-seg.bundle` to `MyDrive/`, or push the repo to GitHub and set `REPO_SOURCE` to its URL.
+2. Open `colab/train_t4.ipynb` in Colab, choose *Runtime → Change runtime type → T4 GPU*, then *Run all*.
+3. Optionally run once with `QUICK_CHECK = True` first: 1 epoch on 256 images, written to a separate folder that
+   never reaches the results table.
+
+How it behaves:
+- **Code and dependencies.** It keeps **Colab's preinstalled torch**, which is built for Colab's GPU driver, and installs
+  every other pinned requirement. The torch version actually used is saved in each run's `env.json`.
+- **Data.** The raw parquet files are cached on Drive (`MyDrive/marsseg/raw_cache`, ~6.5 GB) so later sessions skip
+  the Hugging Face download. Set `CACHE_RAW_ON_DRIVE = False` if Drive is short on space.
+- **Runs** are written to `MyDrive/marsseg/runs/`. If the session disconnects, re-run the notebook: `RESUME = "auto"`
+  continues the newest unfinished run. `STOP_AFTER_EPOCH` stops cleanly to fit a time limit.
+
+**Tested so far:** the notebook was executed outside Colab in a Colab-like environment (Python 3.13.18, torch
+2.14.1+cu130 on CPU, with the cpu_smoke preset): a quick check, a stop/auto-resume cycle and the final evaluation and
+results table all ran. It has **not yet run on a real Colab T4**, so GPU memory use and time per epoch at 512 px /
+batch 16 are still unmeasured. The first epoch's `seconds` field will tell you.
+
+**Kaggle** works with the same scripts (no notebook yet): set `output_dir=/kaggle/working/runs`, and
+`--set data.num_workers=4` since Kaggle gives 4 CPU cores:
 
 ```bash
 git clone <your-repo-url> mars-terrain-seg && cd mars-terrain-seg
-pip install -q -r requirements.txt && pip install -q -e . --no-deps
+grep -v '^torch==' requirements.txt > requirements-colab.txt && pip install -q -r requirements-colab.txt && pip install -q -e . --no-deps
 python scripts/download_data.py && python scripts/prepare_data.py && rm -rf data/raw
-python scripts/eda.py                                   # optional; needed only for class weights
-python scripts/train.py --config configs/segformer_b0.yaml --set output_dir=/content/drive/MyDrive/marsseg-runs
-python scripts/evaluate.py --run /content/drive/MyDrive/marsseg-runs/<run-id>
+python scripts/train.py --config configs/segformer_b0.yaml --preset t4 --set output_dir=/kaggle/working/runs data.num_workers=4
+python scripts/evaluate.py --run /kaggle/working/runs/<run-id>
 ```
-
-On Colab, mount Google Drive first so the run survives a disconnect, and resume with `--resume`. On Kaggle, use
-`output_dir=/kaggle/working/runs`; Kaggle has 4 CPU cores, so `--set data.num_workers=4` should help.
-*These cloud steps have not been executed yet; I could only test the CPU path.*
 
 ## Evaluation
 
@@ -176,7 +192,7 @@ headline.** Overall pixel accuracy is reported last, because the majority classe
 ## Results
 
 **No full training run has been done yet**, so the table is empty on purpose. It will be filled from
-`scripts/results_table.py` after the T4 run.
+`scripts/results_table.py` (the last cell of `colab/train_t4.ipynb` prints it) after the T4 run.
 
 Split: `test_min3`
 
@@ -240,6 +256,7 @@ src/marsseg/                 constants, masking, transforms, dataset, prepare, m
 scripts/                     download_data, prepare_data, eda, train, evaluate, results_table
 tests/                       pytest: masking, transforms, dataset/split, metrics/loss, config/model
 notebooks/eda.ipynb          displays reports/eda (EDA only)
+colab/train_t4.ipynb         T4 training + evaluation on Google Colab
 reports/eda/                 EDA outputs (committed)
 runs/                        training runs (git-ignored)
 ```
