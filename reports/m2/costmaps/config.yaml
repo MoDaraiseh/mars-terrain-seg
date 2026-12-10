@@ -1,0 +1,20 @@
+grid:
+  resolution: 0.1
+  x_min: -30.0
+  x_max: 30.0
+  y_min: -30.0
+  y_max: 30.0
+ground: rover
+max_range_m: 30.0
+costs:
+  class_costs:
+    soil: 0.1
+    bedrock: 0.3
+    sand: 0.8
+  lethal_classes:
+  - big_rock
+  big_rock_prob_threshold: 0.5
+  unknown: obstacle
+  start_free_radius_m: 1.5
+  assumed_free_cost: 0.3
+  cost_weight: 4.0

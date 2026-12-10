@@ -28,10 +28,10 @@ UNKNOWN = 255  # fill value for label grids (same as the dataset's ignore index)
 @dataclass(frozen=True)
 class GridSpec:
     resolution: float = 0.1     # metres per cell
-    x_min: float = 0.0          # forward extent (m)
+    x_min: float = -30.0        # forward extent (m)
     x_max: float = 30.0
-    y_min: float = -15.0        # lateral extent (m); +y is left
-    y_max: float = 15.0
+    y_min: float = -30.0        # lateral extent (m); +y is left
+    y_max: float = 30.0
 
     @property
     def shape(self) -> tuple[int, int]:

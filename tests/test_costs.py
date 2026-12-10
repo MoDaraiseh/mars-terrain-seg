@@ -99,4 +99,4 @@ def test_repo_config_loads():
     cfg = load_costmap_config(Path(__file__).parents[1] / "configs" / "costmap.yaml")
     assert cfg["costs"].class_costs == {"soil": 0.1, "bedrock": 0.3, "sand": 0.8}
     assert cfg["costs"].lethal_classes == ("big_rock",) and cfg["costs"].unknown == "obstacle"
-    assert cfg["grid"].shape == (300, 300) and cfg["ground"] in ("rover", "level")
+    assert cfg["grid"].shape == (600, 600) and cfg["ground"] in ("rover", "level")

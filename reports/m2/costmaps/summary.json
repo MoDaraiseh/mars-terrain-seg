@@ -1,0 +1,53 @@
+{
+  "config": "configs/costmap.yaml",
+  "split": "test_min1",
+  "seed": 0,
+  "min_elevation_deg": -25.0,
+  "source": "ground truth",
+  "images": {
+    "NLB_454577912EDR_F0330660NCAM00292M1": {
+      "known_cells": 34956,
+      "cells": 360000,
+      "class_cells": {
+        "soil": 34956,
+        "bedrock": 0,
+        "sand": 0,
+        "big_rock": 0
+      },
+      "blocked_cells": 324328
+    },
+    "NLB_457072541EDR_F0371542NCAM00274M1": {
+      "known_cells": 27275,
+      "cells": 360000,
+      "class_cells": {
+        "soil": 27275,
+        "bedrock": 0,
+        "sand": 0,
+        "big_rock": 0
+      },
+      "blocked_cells": 332009
+    },
+    "NLB_512555804EDR_F0532644NCAM07753M1": {
+      "known_cells": 1924,
+      "cells": 360000,
+      "class_cells": {
+        "soil": 0,
+        "bedrock": 1254,
+        "sand": 517,
+        "big_rock": 153
+      },
+      "blocked_cells": 357513
+    },
+    "NLB_556756244EDR_F0651642NCAM00285M1": {
+      "known_cells": 6193,
+      "cells": 360000,
+      "class_cells": {
+        "soil": 29,
+        "bedrock": 1621,
+        "sand": 3646,
+        "big_rock": 897
+      },
+      "blocked_cells": 353988
+    }
+  }
+}
