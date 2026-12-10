@@ -1,0 +1,33 @@
+{
+  "images": 849,
+  "skipped": {
+    "no_camera": 2,
+    "no_range_mask": 0,
+    "no_boundary": 1148
+  },
+  "splits": [
+    "test_min1",
+    "val"
+  ],
+  "seed": 0,
+  "rover": {
+    "images_with_hits": 656,
+    "median_of_image_medians_m": 27.89,
+    "p10_p90_m": [
+      12.28,
+      122.18
+    ],
+    "share_images_within_25_35m": 0.165,
+    "mean_hit_fraction": 0.772
+  },
+  "level": {
+    "images_with_hits": 757,
+    "median_of_image_medians_m": 23.3,
+    "p10_p90_m": [
+      10.31,
+      109.88
+    ],
+    "share_images_within_25_35m": 0.144,
+    "mean_hit_fraction": 0.8
+  }
+}

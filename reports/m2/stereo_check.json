@@ -1,0 +1,67 @@
+{
+  "sampled": 60,
+  "with_range_product": 60,
+  "seed": 0,
+  "splits": [
+    "test_min1",
+    "val"
+  ],
+  "range_origin_vs_camera_m_max": 0.0005,
+  "rover": {
+    "0-5 m": {
+      "pixels": 18487779,
+      "ray_misses_plane_share": 0.0,
+      "median_abs_rel_err": 0.0279,
+      "p90_abs_rel_err": 0.0967
+    },
+    "5-10 m": {
+      "pixels": 6576196,
+      "ray_misses_plane_share": 0.0,
+      "median_abs_rel_err": 0.1213,
+      "p90_abs_rel_err": 0.405
+    },
+    "10-20 m": {
+      "pixels": 3699638,
+      "ray_misses_plane_share": 0.0646,
+      "median_abs_rel_err": 0.3062,
+      "p90_abs_rel_err": 1.8844
+    },
+    "20-30 m": {
+      "pixels": 1388273,
+      "ray_misses_plane_share": 0.1861,
+      "median_abs_rel_err": 0.4499,
+      "p90_abs_rel_err": 1.3457
+    }
+  },
+  "level": {
+    "0-5 m": {
+      "pixels": 18487779,
+      "ray_misses_plane_share": 0.0,
+      "median_abs_rel_err": 0.1737,
+      "p90_abs_rel_err": 0.3444
+    },
+    "5-10 m": {
+      "pixels": 6576196,
+      "ray_misses_plane_share": 0.0,
+      "median_abs_rel_err": 0.2677,
+      "p90_abs_rel_err": 0.909
+    },
+    "10-20 m": {
+      "pixels": 3699638,
+      "ray_misses_plane_share": 0.0834,
+      "median_abs_rel_err": 0.4069,
+      "p90_abs_rel_err": 1.9938
+    },
+    "20-30 m": {
+      "pixels": 1388273,
+      "ray_misses_plane_share": 0.0934,
+      "median_abs_rel_err": 0.6076,
+      "p90_abs_rel_err": 1.693
+    }
+  },
+  "ai4mars_range_mask_vs_stereo": {
+    "stereo_gt30m_pixels_masked_share": 0.8754,
+    "stereo_le30m_pixels_masked_share": 0.0067,
+    "masked_pixels_without_stereo_share": 0.7068
+  }
+}

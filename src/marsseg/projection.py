@@ -110,14 +110,21 @@ def build_lookup(camera: CahvorCamera, spec: GridSpec, *, ground: str = "rover",
     return GroundLookup(spec, rows, cols, inside.reshape(shape), rng.reshape(shape))
 
 
+def ray_ground_range(camera: CahvorCamera, xy: np.ndarray, *, ground: str = "rover", rover_quaternion=None):
+    """Distance (m) from the camera centre along each pixel's ray to the ground plane; NaN where the ray
+    is parallel to or points away from the plane (at or above the model's horizon)."""
+    up = ground_axes(ground, rover_quaternion)[:, 2]
+    d = camera.rays(xy)  # unit vectors
+    denom = d @ up
+    with np.errstate(divide="ignore", invalid="ignore"):
+        t = -(camera.C @ up) / np.where(np.abs(denom) > 1e-12, denom, np.nan)
+    return np.where(np.isfinite(t) & (t > 0), t, np.nan)
+
+
 def pixel_to_ground(camera: CahvorCamera, xy: np.ndarray, *, ground: str = "rover", rover_quaternion=None):
     """Intersect pixel rays with the ground plane. Returns (points (N, 3) in grid frame x fwd / y left /
     z up, hit (N,) bool). Rays parallel to or pointing away from the plane do not hit."""
     axes = ground_axes(ground, rover_quaternion)
-    up = axes[:, 2]
-    d = camera.rays(xy)
-    denom = d @ up
-    t = -(camera.C @ up) / np.where(np.abs(denom) > 1e-12, denom, np.nan)
-    hit = np.isfinite(t) & (t > 0)
-    P = camera.C + t[:, None] * d
-    return P @ axes, hit  # rover-frame points -> grid-frame coordinates
+    t = ray_ground_range(camera, xy, ground=ground, rover_quaternion=rover_quaternion)
+    P = camera.C + t[:, None] * camera.rays(xy)
+    return P @ axes, np.isfinite(t)  # rover-frame points -> grid-frame coordinates
