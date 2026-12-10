@@ -144,14 +144,16 @@ skips `cpu_smoke` runs and anything evaluated on fewer than all 322 test images.
 
 ## Results
 
-**No full training run has been done yet, so this table is empty on purpose.** It is filled by
-`scripts/results_table.py` (the last cell of the Colab or Kaggle notebook prints it) after the T4 run.
+**No full training run has been done yet, so every cell is marked pending.** Rows are only ever produced by
+`scripts/results_table.py` (the last cell of the Colab or Kaggle notebook prints it) from saved full test-set
+evaluations. Each row names its run folder (holding the resolved `config.yaml`) and the base config file with its
+hardware preset. The planned run is SegFormer-B0 with `configs/segformer_b0.yaml`, preset `t4`.
 
 Split: `test_min3`
 
-| run | input px | best epoch | mIoU | IoU soil | IoU bedrock | IoU sand | IoU big_rock | mean recall | pixel acc. |
-|---|---|---|---|---|---|---|---|---|---|
-| _no full evaluation yet_ | | | | | | | | | |
+| run | config (preset) | input px | best epoch | mIoU | IoU soil | IoU bedrock | IoU sand | IoU big_rock | mean recall | pixel acc. |
+|---|---|---|---|---|---|---|---|---|---|---|
+| _pending_ | `configs/segformer_b0.yaml` (t4) | 512 | pending | pending | pending | pending | pending | pending | pending | pending |
 
 The CPU smoke runs (16 training images at 128 px for 1–2 epochs) only prove that the pipeline runs end to end; their
 numbers are meaningless and deliberately not reported.

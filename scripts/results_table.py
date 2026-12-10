@@ -1,6 +1,7 @@
 """Build the README results table from real evaluation outputs (runs/*/eval/*.json).
 
-Only full test-set evaluations are included: runs with the cpu_smoke preset or with a
+Each row names the run folder (whose config.yaml is the resolved config) and the base config
+file with its hardware preset. Only full test-set evaluations are included: runs with the cpu_smoke preset or with a
 max_samples limit are skipped, so smoke-test numbers can never reach the table.
 
     python scripts/results_table.py                 # prints markdown
@@ -33,19 +34,20 @@ def main() -> None:
         if cfg.get("hardware") == "cpu_smoke" or r.get("max_samples") or r["n_images"] != EXPECTED_TEST_IMAGES:
             continue
         rows.append(
-            f"| `{f.parents[1].name}` | {cfg['data']['image_size']} | {r['epoch'] + 1} | **{pct(r['mIoU'])}** | "
+            f"| `{f.parents[1].name}` | `configs/{cfg['name']}.yaml` ({cfg['hardware']}) | "
+            f"{cfg['data']['image_size']} | {r['epoch'] + 1} | **{pct(r['mIoU'])}** | "
             + " | ".join(pct(r["iou"][c]) for c in CLASS_NAMES)
             + f" | {pct(r['mean_recall'])} | {pct(r['pixel_accuracy'])} |"
         )
     head = (
-        "| run | input px | best epoch | mIoU | "
+        "| run | config (preset) | input px | best epoch | mIoU | "
         + " | ".join(f"IoU {c}" for c in CLASS_NAMES)
         + " | mean recall | pixel acc. |\n|---"
-        + "|---" * (len(CLASS_NAMES) + 5)
+        + "|---" * (len(CLASS_NAMES) + 6)
         + "|"
     )
     print(f"Split: `{args.split}`\n\n{head}")
-    print("\n".join(rows) if rows else "| _no full evaluation yet_ |" + " |" * (len(CLASS_NAMES) + 5))
+    print("\n".join(rows) if rows else "| _pending_ |" + " pending |" * (len(CLASS_NAMES) + 6))
 
 
 if __name__ == "__main__":
