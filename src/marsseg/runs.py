@@ -1,4 +1,5 @@
 """Reproducibility helpers: seeding and run directories with saved config + environment."""
+
 from __future__ import annotations
 
 import json
@@ -24,9 +25,13 @@ def seed_everything(seed: int) -> None:
     torch.backends.cudnn.benchmark = False
 
 
+_REPO_DIR = Path(__file__).resolve().parents[2]  # src/marsseg/runs.py -> repository root
+
+
 def _git(*args: str) -> str | None:
+    """Run git in the repository that holds this code (None if that is not a git checkout)."""
     try:
-        return subprocess.check_output(["git", *args], stderr=subprocess.DEVNULL, text=True).strip()
+        return subprocess.check_output(["git", *args], cwd=_REPO_DIR, stderr=subprocess.DEVNULL, text=True).strip()
     except (OSError, subprocess.CalledProcessError):
         return None
 

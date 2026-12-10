@@ -6,6 +6,7 @@ merged AI4Mars v0.1 MSL release). Train is ~6.2 GB, each test split ~110 MB.
     python scripts/download_data.py --splits test_min3          # quick start
     python scripts/download_data.py                              # everything
 """
+
 from __future__ import annotations
 
 import argparse
@@ -23,8 +24,12 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--out", type=Path, default=Path("data/raw"))
     p.add_argument("--splits", nargs="+", default=ALL_SPLITS, choices=ALL_SPLITS)
-    p.add_argument("--max-train-shards", type=int, default=None,
-                   help="Only fetch the first N of the 13 train shards (for quick experiments).")
+    p.add_argument(
+        "--max-train-shards",
+        type=int,
+        default=None,
+        help="Only fetch the first N of the 13 train shards (for quick experiments).",
+    )
     args = p.parse_args()
 
     files = HfApi().list_repo_files(REPO_ID, repo_type="dataset", revision=REVISION)

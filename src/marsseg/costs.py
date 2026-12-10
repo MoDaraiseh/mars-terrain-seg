@@ -4,6 +4,7 @@ Per cell: a cost in [0, 1] (NaN = unknown) and a lethal flag (obstacle). Inputs 
 by :mod:`marsseg.projection` from either hard labels (ground truth or argmax predictions; 255 = unknown)
 or per-class probabilities (NaN = unknown).
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -63,9 +64,9 @@ def load_costmap_config(path) -> dict:
 @dataclass(frozen=True)
 class TerrainCostmap:
     spec: GridSpec
-    cost: np.ndarray      # float in [0, 1]; NaN where unknown or lethal
-    lethal: np.ndarray    # bool
-    unknown: np.ndarray   # bool (never overlaps lethal)
+    cost: np.ndarray  # float in [0, 1]; NaN where unknown or lethal
+    lethal: np.ndarray  # bool
+    unknown: np.ndarray  # bool (never overlaps lethal)
     config: CostConfig
 
     def blocked(self) -> np.ndarray:
@@ -77,6 +78,7 @@ class TerrainCostmap:
 
     def to_gridplan(self, cost_weight: float | None = None):
         import gridplan
+
         w = self.config.cost_weight if cost_weight is None else cost_weight
         g = gridplan.OccupancyGrid(self.blocked(), resolution=self.spec.resolution, origin=self.spec.origin)
         return g.with_costs(self.filled_cost(), w)

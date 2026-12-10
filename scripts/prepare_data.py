@@ -1,7 +1,8 @@
 """Extract parquet shards into files + CSV indices (see src/marsseg/prepare.py).
 
-    python scripts/prepare_data.py --raw data/raw/data --out data/processed
+python scripts/prepare_data.py --raw data/raw/data --out data/processed
 """
+
 from __future__ import annotations
 
 import argparse
@@ -35,9 +36,13 @@ def main() -> None:
         train, val = group_split(rows, args.val_fraction, args.seed)
         write_index(train, args.out / "index" / "train.csv")
         write_index(val, args.out / "index" / "val.csv")
-        stats.update(train=len(train), val=len(val),
-                     train_groups=len({r["group"] for r in train}), val_groups=len({r["group"] for r in val}),
-                     unknown_group=sum(r["group"] == "unknown" for r in rows))
+        stats.update(
+            train=len(train),
+            val=len(val),
+            train_groups=len({r["group"] for r in train}),
+            val_groups=len({r["group"] for r in val}),
+            unknown_group=sum(r["group"] == "unknown" for r in rows),
+        )
         summary["train"] = dict(stats)
         print("train", dict(stats))
     else:

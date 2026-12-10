@@ -13,6 +13,7 @@ Each grid cell centre is projected into the image (exact CAHVOR, incl. distortio
 of the pixel it lands on (nearest neighbour). Cells that land outside the image, behind the camera,
 farther than ``max_range_m`` from the camera, or under the horizon of the model are "unknown".
 """
+
 from __future__ import annotations
 
 import math
@@ -27,16 +28,18 @@ UNKNOWN = 255  # fill value for label grids (same as the dataset's ignore index)
 
 @dataclass(frozen=True)
 class GridSpec:
-    resolution: float = 0.1     # metres per cell
-    x_min: float = -30.0        # forward extent (m)
+    resolution: float = 0.1  # metres per cell
+    x_min: float = -30.0  # forward extent (m)
     x_max: float = 30.0
-    y_min: float = -30.0        # lateral extent (m); +y is left
+    y_min: float = -30.0  # lateral extent (m); +y is left
     y_max: float = 30.0
 
     @property
     def shape(self) -> tuple[int, int]:
-        return (math.ceil(round((self.y_max - self.y_min) / self.resolution, 9)),
-                math.ceil(round((self.x_max - self.x_min) / self.resolution, 9)))
+        return (
+            math.ceil(round((self.y_max - self.y_min) / self.resolution, 9)),
+            math.ceil(round((self.x_max - self.x_min) / self.resolution, 9)),
+        )
 
     @property
     def origin(self) -> tuple[float, float]:
@@ -66,7 +69,7 @@ def ground_axes(ground: str, rover_quaternion=None) -> np.ndarray:
             raise ValueError("ground='level' needs the rover attitude quaternion")
         R_site_from_rnav = quaternion_to_matrix(rover_quaternion)
         up = -(R_site_from_rnav.T @ np.array([0.0, 0.0, 1.0]))  # site +z is nadir
-        fwd = np.array([1.0, 0.0, 0.0]) - up * up[0]             # rover forward, levelled
+        fwd = np.array([1.0, 0.0, 0.0]) - up * up[0]  # rover forward, levelled
         fwd /= np.linalg.norm(fwd)
         left = np.cross(up, fwd)
         return np.stack([fwd, left, up], axis=1)
@@ -76,11 +79,12 @@ def ground_axes(ground: str, rover_quaternion=None) -> np.ndarray:
 @dataclass(frozen=True)
 class GroundLookup:
     """Where each grid cell comes from in the image: precompute once per image, apply to any layer."""
+
     spec: GridSpec
-    rows: np.ndarray      # image row of each cell (int), -1 where unknown
-    cols: np.ndarray      # image col of each cell (int), -1 where unknown
-    valid: np.ndarray     # bool, shape spec.shape
-    range_m: np.ndarray   # distance camera -> cell centre (m)
+    rows: np.ndarray  # image row of each cell (int), -1 where unknown
+    cols: np.ndarray  # image col of each cell (int), -1 where unknown
+    valid: np.ndarray  # bool, shape spec.shape
+    range_m: np.ndarray  # distance camera -> cell centre (m)
 
     def sample(self, layer: np.ndarray, fill=UNKNOWN) -> np.ndarray:
         """layer (H, W) or (C, H, W) -> grid (rows, cols) or (C, rows, cols); unknown cells get `fill`."""
@@ -93,13 +97,20 @@ class GroundLookup:
         return np.where(self.valid[None], out, np.asarray(fill, dtype=out.dtype))
 
 
-def build_lookup(camera: CahvorCamera, spec: GridSpec, *, ground: str = "rover", rover_quaternion=None,
-                 max_range_m: float | None = 30.0) -> GroundLookup:
+def build_lookup(
+    camera: CahvorCamera,
+    spec: GridSpec,
+    *,
+    ground: str = "rover",
+    rover_quaternion=None,
+    max_range_m: float | None = 30.0,
+) -> GroundLookup:
     axes = ground_axes(ground, rover_quaternion)
     gx, gy = spec.cell_centres()
-    P = (gx.reshape(-1, 1) * axes[:, 0] + gy.reshape(-1, 1) * axes[:, 1])  # points on the plane, rover frame
+    P = gx.reshape(-1, 1) * axes[:, 0] + gy.reshape(-1, 1) * axes[:, 1]  # points on the plane, rover frame
     xy, front = camera.project(P)
-    col = np.rint(xy[:, 0]); row = np.rint(xy[:, 1])
+    col = np.rint(xy[:, 0])
+    row = np.rint(xy[:, 1])
     inside = front & (col >= 0) & (col < camera.width) & (row >= 0) & (row < camera.height)
     rng = np.linalg.norm(P - camera.C, axis=1)
     if max_range_m is not None:

@@ -38,8 +38,10 @@ def test_padding_uses_ignore_index():
 
 
 def test_hflip_is_applied_to_image_and_target_together():
-    img = np.zeros((32, 32), np.uint8); img[:, :8] = 255  # bright left band
-    t = np.zeros((32, 32), np.uint8); t[:, :8] = 3           # big rock on the same band
+    img = np.zeros((32, 32), np.uint8)
+    img[:, :8] = 255  # bright left band
+    t = np.zeros((32, 32), np.uint8)
+    t[:, :8] = 3  # big rock on the same band
     tf = TrainTransform(size=32, zoom_min=1.0, zoom_max=1.0, hflip_p=1.0, brightness=0, contrast=0)
     x, y = tf(img, t, np.random.default_rng(0))
     bright = x[0] > x[0].mean()
@@ -57,7 +59,8 @@ def test_same_rng_same_augmentation():
 
 
 def test_eval_transform_keeps_native_target():
-    img = np.zeros((64, 96), np.uint8); t = random_target()
+    img = np.zeros((64, 96), np.uint8)
+    t = random_target()
     x, y = EvalTransform(size=32)(img, t)
     assert x.shape == (3, 32, 32)
     assert np.array_equal(y.numpy(), t)

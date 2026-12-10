@@ -9,6 +9,7 @@ distance from the left camera, metres, same pixel grid as the EDR; 0 = no stereo
 Also checks that the product's RANGE_ORIGIN equals our camera centre (both moved to SITE_FRAME).
 Downloads (~4 MB each) are cached in data/raw/pds/rng/. Writes reports/m2/stereo_check.{json,csv,png}.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -23,7 +24,7 @@ import numpy as np
 from PIL import Image
 
 from marsseg.camera import CahvorCamera, quaternion_to_matrix
-from marsseg.pds import load_cameras, parse_odl, _floats
+from marsseg.pds import _floats, load_cameras, parse_odl
 from marsseg.prepare import read_index
 from marsseg.projection import ray_ground_range
 
@@ -63,7 +64,8 @@ def fetch(stem: str, sol_dir: str, cache: Path) -> Path | None:
         data = get(f"{PROCESSED_URL}{vol}/{sol_dir}/{rng}.IMG")
         if data is None:
             continue
-        img.write_bytes(data); lbl.write_bytes(t)
+        img.write_bytes(data)
+        lbl.write_bytes(t)
         return lbl
     missing.touch()
     return None
@@ -84,6 +86,7 @@ def read_range(lbl: Path) -> tuple[np.ndarray, dict]:
 def figure(summary: dict, path: Path) -> None:
     """Median and p90 relative error of flat-ground range, per stereo-range bin, for both ground models."""
     import matplotlib
+
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
@@ -96,16 +99,30 @@ def figure(summary: dict, path: Path) -> None:
         off = (k - 0.5) * 0.18
         ax.vlines(x + off, med, p90, color=colour, lw=2, alpha=0.5)
         ax.plot(x + off, med, "o", color=colour, ms=7, label=f"{ground} plane: median (dot) to p90 (line end)")
-        for xi, m in zip(x + off, med):
-            ax.annotate(f"{m:.0f}%", (xi, m), textcoords="offset points", xytext=(-22 if k == 0 else 6, -3), fontsize=8, color=colour)
-    ax.set_yscale("log"); ax.set_ylim(1, 300); ax.set_xlim(-0.7, len(BINS) - 0.4)
-    ax.set_xticks(x, labels); ax.set_xlabel("true (stereo) distance from the camera")
+        for xi, m in zip(x + off, med, strict=True):
+            ax.annotate(
+                f"{m:.0f}%",
+                (xi, m),
+                textcoords="offset points",
+                xytext=(-22 if k == 0 else 6, -3),
+                fontsize=8,
+                color=colour,
+            )
+    ax.set_yscale("log")
+    ax.set_ylim(1, 300)
+    ax.set_xlim(-0.7, len(BINS) - 0.4)
+    ax.set_xticks(x, labels)
+    ax.set_xlabel("true (stereo) distance from the camera")
     ax.set_ylabel("|flat-ground range - stereo range| / stereo range (%)")
-    ax.set_title(f"Flat-ground projection error vs MSL stereo range ({summary['with_range_product']} images)", fontsize=10)
+    ax.set_title(
+        f"Flat-ground projection error vs MSL stereo range ({summary['with_range_product']} images)", fontsize=10
+    )
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     ax.legend(frameon=False, fontsize=8, loc="upper left")
-    fig.tight_layout(); fig.savefig(path, dpi=90); plt.close(fig)
+    fig.tight_layout()
+    fig.savefig(path, dpi=90)
+    plt.close(fig)
 
 
 def main() -> None:
@@ -122,7 +139,8 @@ def main() -> None:
         figure(json.loads((Path(a.out) / "stereo_check.json").read_text()), Path(a.out) / "stereo_check.png")
         return
     proc, cache, out = Path(a.processed), Path(a.cache), Path(a.out)
-    cache.mkdir(parents=True, exist_ok=True); out.mkdir(parents=True, exist_ok=True)
+    cache.mkdir(parents=True, exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
     cams = load_cameras(proc / "cameras.json")
     # PATH_NAME (e.g. DATA/SOL00709/) of every AI4Mars EDR, from the cached PDS index subset
     sol_of = {}
@@ -136,7 +154,9 @@ def main() -> None:
             if g is not None and g.model_type in ("CAHV", "CAHVOR") and r["stem"] in sol_of:
                 rows.setdefault(r["stem"], r)
     stems = sorted(rows)
-    pick = [stems[i] for i in np.sort(np.random.default_rng(a.seed).choice(len(stems), min(a.n, len(stems)), replace=False))]
+    pick = [
+        stems[i] for i in np.sort(np.random.default_rng(a.seed).choice(len(stems), min(a.n, len(stems)), replace=False))
+    ]
     with ThreadPoolExecutor(6) as ex:
         labels = list(ex.map(lambda s: fetch(s, sol_of[s], cache), pick))
 
@@ -144,7 +164,7 @@ def main() -> None:
     miss = {"rover": {b: [0, 0] for b in BINS}, "level": {b: [0, 0] for b in BINS}}
     mask_counts = np.zeros(4, np.int64)  # [far&masked, far&unmasked, near&masked, near&unmasked]
     masked_no_stereo = masked_total = 0
-    for stem, lbl in zip(pick, labels):
+    for stem, lbl in zip(pick, labels, strict=True):
         if lbl is None:
             continue
         rng, odl = read_range(lbl)
@@ -155,30 +175,49 @@ def main() -> None:
         rmask = np.array(Image.open(proc / r["range"])) > 0 if r["range"] else None
         # camera centre consistency: RANGE_ORIGIN (site) vs rover origin + R * C (our EDR model)
         rc = odl["ROVER_COORD_SYSTEM_PARMS"]
-        c_site = np.array(_floats(rc["ORIGIN_OFFSET_VECTOR"])) + quaternion_to_matrix(_floats(rc["ORIGIN_ROTATION_QUATERNION"])) @ cam.C
-        origin_err = float(np.linalg.norm(c_site - np.array(_floats(odl["DERIVED_IMAGE_PARMS"]["MSL:RANGE_ORIGIN_VECTOR"]))))
+        c_site = (
+            np.array(_floats(rc["ORIGIN_OFFSET_VECTOR"]))
+            + quaternion_to_matrix(_floats(rc["ORIGIN_ROTATION_QUATERNION"])) @ cam.C
+        )
+        origin_err = float(
+            np.linalg.norm(c_site - np.array(_floats(odl["DERIVED_IMAGE_PARMS"]["MSL:RANGE_ORIGIN_VECTOR"])))
+        )
         yy, xx = np.nonzero(valid & ~rover)
         xy = np.c_[xx, yy].astype(float)
         truth = rng[yy, xx]
-        row = {"stem": stem, "stereo_px": int(len(xy)), "range_origin_vs_camera_m": round(origin_err, 4)}
+        row = {"stem": stem, "stereo_px": len(xy), "range_origin_vs_camera_m": round(origin_err, 4)}
         for ground in ("rover", "level"):
             t = ray_ground_range(cam, xy, ground=ground, rover_quaternion=g.rover_quaternion)
             for b in BINS:
                 sel = (truth >= b[0]) & (truth < b[1])
                 hit = sel & np.isfinite(t)
                 pooled[ground][b].append(np.abs(t[hit] - truth[hit]) / truth[hit])
-                miss[ground][b][0] += int((sel & ~np.isfinite(t)).sum()); miss[ground][b][1] += int(sel.sum())
+                miss[ground][b][0] += int((sel & ~np.isfinite(t)).sum())
+                miss[ground][b][1] += int(sel.sum())
             near = (truth < 10) & np.isfinite(t)
-            row[f"{ground}_median_rel_err_lt10m"] = round(float(np.median(np.abs(t[near] - truth[near]) / truth[near])), 4) if near.any() else ""
+            row[f"{ground}_median_rel_err_lt10m"] = (
+                round(float(np.median(np.abs(t[near] - truth[near]) / truth[near])), 4) if near.any() else ""
+            )
         if rmask is not None:
             far = rng > 30
             sel = valid & ~rover
-            mask_counts += [(far & rmask & sel).sum(), (far & ~rmask & sel).sum(), (~far & rmask & sel).sum(), (~far & ~rmask & sel).sum()]
-            masked_total += int((rmask & ~rover).sum()); masked_no_stereo += int((rmask & ~rover & ~valid).sum())
+            mask_counts += [
+                (far & rmask & sel).sum(),
+                (far & ~rmask & sel).sum(),
+                (~far & rmask & sel).sum(),
+                (~far & ~rmask & sel).sum(),
+            ]
+            masked_total += int((rmask & ~rover).sum())
+            masked_no_stereo += int((rmask & ~rover & ~valid).sum())
         per_image.append(row)
 
-    summary = {"sampled": len(pick), "with_range_product": len(per_image), "seed": a.seed, "splits": a.splits,
-               "range_origin_vs_camera_m_max": max(r["range_origin_vs_camera_m"] for r in per_image)}
+    summary = {
+        "sampled": len(pick),
+        "with_range_product": len(per_image),
+        "seed": a.seed,
+        "splits": a.splits,
+        "range_origin_vs_camera_m_max": max(r["range_origin_vs_camera_m"] for r in per_image),
+    }
     for ground in ("rover", "level"):
         summary[ground] = {}
         for b in BINS:
@@ -197,7 +236,9 @@ def main() -> None:
     }
     (out / "stereo_check.json").write_text(json.dumps(summary, indent=2))
     with open(out / "stereo_check.csv", "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(per_image[0])); w.writeheader(); w.writerows(per_image)
+        w = csv.DictWriter(f, fieldnames=list(per_image[0]))
+        w.writeheader()
+        w.writerows(per_image)
     figure(summary, out / "stereo_check.png")
     print(json.dumps(summary, indent=2))
 

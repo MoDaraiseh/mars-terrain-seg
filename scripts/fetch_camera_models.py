@@ -8,6 +8,7 @@
 2. Downloads each needed label (~30 KB) -> data/raw/pds/labels/<stem>.LBL (cached).
 3. Parses them -> data/processed/cameras.json  {stem: NavcamGeometry}, merged with what is already there.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -26,10 +27,10 @@ def get(url: str, retries: int = 4) -> bytes:
         try:
             with urllib.request.urlopen(url, timeout=60) as r:
                 return r.read()
-        except Exception:  # noqa: BLE001 - network errors of all kinds: retry with backoff
+        except Exception:
             if attempt == retries - 1:
                 raise
-            time.sleep(2 ** attempt)
+            time.sleep(2**attempt)
     raise AssertionError
 
 
@@ -72,7 +73,8 @@ def main() -> None:
     if missing:
         print(f"warning: {len(missing)} images not in the PDS index, e.g. {missing[:3]}")
 
-    lab_dir = args.cache / "labels"; lab_dir.mkdir(parents=True, exist_ok=True)
+    lab_dir = args.cache / "labels"
+    lab_dir.mkdir(parents=True, exist_ok=True)
 
     def fetch(stem: str) -> str:
         f = lab_dir / f"{stem}.LBL"

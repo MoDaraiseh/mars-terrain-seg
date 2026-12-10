@@ -7,6 +7,7 @@ Projection (Yakimovsky & Cunningham; radial distortion after Gennery 2001, as in
     CAHVOR: first move P radially about the optical axis O:  zeta = (P-C)·O,  lambda = (P-C) - zeta*O,
             tau = |lambda|^2 / zeta^2,  mu = r0 + r1*tau + r2*tau^2,  P' = P + mu*lambda,  then CAHV(P').
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -35,17 +36,18 @@ class CahvorCamera:
 
     # ---- constructors -----------------------------------------------------------------------
     @classmethod
-    def from_geometry(cls, g) -> "CahvorCamera":
+    def from_geometry(cls, g) -> CahvorCamera:
         """From a marsseg.pds.NavcamGeometry (CAHV or CAHVOR only)."""
         if g.model_type not in ("CAHV", "CAHVOR"):
             raise ValueError(f"unsupported camera model type {g.model_type!r}")
         return cls(g.C, g.A, g.H, g.V, g.O, g.R, width=g.line_samples, height=g.lines)
 
     @classmethod
-    def from_pinhole(cls, K, R_cam_from_world, center, width: int, height: int) -> "CahvorCamera":
+    def from_pinhole(cls, K, R_cam_from_world, center, width: int, height: int) -> CahvorCamera:
         """Pinhole camera -> CAHV. K: 3x3 intrinsics (pixel convention above); R: world->camera rotation
         with camera axes x right, y down, z forward; center: camera centre in world coordinates."""
-        K = np.asarray(K, float); R = np.asarray(R_cam_from_world, float)
+        K = np.asarray(K, float)
+        R = np.asarray(R_cam_from_world, float)
         xa, ya, za = R  # camera axes expressed in the world frame
         H = K[0, 0] * xa + K[0, 1] * ya + K[0, 2] * za
         V = K[1, 1] * ya + K[1, 2] * za
@@ -65,8 +67,8 @@ class CahvorCamera:
             zeta = d @ self.O
             lam = d - zeta[:, None] * self.O
             with np.errstate(divide="ignore", invalid="ignore"):
-                tau = np.einsum("ij,ij->i", lam, lam) / zeta ** 2
-            mu = self.R[0] + self.R[1] * tau + self.R[2] * tau ** 2
+                tau = np.einsum("ij,ij->i", lam, lam) / zeta**2
+            mu = self.R[0] + self.R[1] * tau + self.R[2] * tau**2
             d = d + mu[:, None] * lam
             front = zeta > _EPS
         else:
@@ -107,8 +109,10 @@ class CahvorCamera:
 def quaternion_to_matrix(q) -> np.ndarray:
     """Scalar-first unit quaternion (s, x, y, z) -> 3x3 rotation matrix (active rotation)."""
     s, x, y, z = np.asarray(q, float) / np.linalg.norm(q)
-    return np.array([
-        [1 - 2 * (y * y + z * z), 2 * (x * y - s * z), 2 * (x * z + s * y)],
-        [2 * (x * y + s * z), 1 - 2 * (x * x + z * z), 2 * (y * z - s * x)],
-        [2 * (x * z - s * y), 2 * (y * z + s * x), 1 - 2 * (x * x + y * y)],
-    ])
+    return np.array(
+        [
+            [1 - 2 * (y * y + z * z), 2 * (x * y - s * z), 2 * (x * z + s * y)],
+            [2 * (x * y + s * z), 1 - 2 * (x * x + z * z), 2 * (y * z - s * x)],
+            [2 * (x * z - s * y), 2 * (y * z + s * x), 1 - 2 * (x * x + y * y)],
+        ]
+    )

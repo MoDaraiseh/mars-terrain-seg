@@ -4,6 +4,7 @@ The config file holds a `hardware_presets` mapping. `hardware: auto` picks the `
 when CUDA is available and the `cpu` alias otherwise; any preset name can be forced instead.
 The chosen preset is deep-merged over the base config and the resolved config is saved with each run.
 """
+
 from __future__ import annotations
 
 import copy

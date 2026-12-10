@@ -7,6 +7,7 @@ Writes runs/<id>/eval/<split>.json, <split>_confusion.png and a markdown summary
 mIoU and per-class IoU are the headline; overall pixel accuracy is reported last because soil
 dominates the images and inflates it.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -14,6 +15,7 @@ import json
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
@@ -43,26 +45,49 @@ def plot_confusion(cm: np.ndarray, title: str, path: Path) -> None:
     im = ax.imshow(norm, cmap="Blues", vmin=0, vmax=100)
     ax.set_xticks(range(len(CLASS_NAMES)), CLASS_NAMES, rotation=30, ha="right")
     ax.set_yticks(range(len(CLASS_NAMES)), CLASS_NAMES)
-    ax.set_xlabel("predicted"); ax.set_ylabel("ground truth"); ax.set_title(title, fontsize=9)
+    ax.set_xlabel("predicted")
+    ax.set_ylabel("ground truth")
+    ax.set_title(title, fontsize=9)
     for i in range(len(CLASS_NAMES)):
         for j in range(len(CLASS_NAMES)):
-            ax.text(j, i, f"{norm[i, j]:.1f}", ha="center", va="center",
-                    color="white" if norm[i, j] > 60 else "black", fontsize=8)
+            ax.text(
+                j,
+                i,
+                f"{norm[i, j]:.1f}",
+                ha="center",
+                va="center",
+                color="white" if norm[i, j] > 60 else "black",
+                fontsize=8,
+            )
     fig.colorbar(im, ax=ax, label="% of ground-truth row")
-    fig.tight_layout(); fig.savefig(path); plt.close(fig)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
 
 
 def markdown(split: str, r: dict) -> str:
     pct = lambda v: "n/a" if v != v else f"{100 * v:.2f}"
-    lines = [f"### {split}", "", f"mIoU: **{pct(r['mIoU'])}**  ({r['n_images']} images, {r['valid_pixels']:,} scored pixels)", "",
-             "| class | IoU | recall | precision | GT pixels | paper recall (min3) |", "|---|---|---|---|---|---|"]
+    lines = [
+        f"### {split}",
+        "",
+        f"mIoU: **{pct(r['mIoU'])}**  ({r['n_images']} images, {r['valid_pixels']:,} scored pixels)",
+        "",
+        "| class | IoU | recall | precision | GT pixels | paper recall (min3) |",
+        "|---|---|---|---|---|---|",
+    ]
     for c in CLASS_NAMES:
         paper = f"{PAPER_MIN3_RECALL[c]:.2f}" if split == "test_min3" else "—"
-        lines.append(f"| {c} | {pct(r['iou'][c])} | {pct(r['recall'][c])} | {pct(r['precision'][c])} | "
-                     f"{r['gt_pixels'][c]:,} | {paper} |")
+        lines.append(
+            f"| {c} | {pct(r['iou'][c])} | {pct(r['recall'][c])} | {pct(r['precision'][c])} | "
+            f"{r['gt_pixels'][c]:,} | {paper} |"
+        )
     acc_paper = f" (paper: {PAPER_MIN3_ACCURACY:.2f})" if split == "test_min3" else ""
-    lines += ["", f"Mean class recall: {pct(r['mean_recall'])}. Overall pixel accuracy (soil-dominated, secondary): "
-              f"{pct(r['pixel_accuracy'])}{acc_paper}.", ""]
+    lines += [
+        "",
+        f"Mean class recall: {pct(r['mean_recall'])}. Overall pixel accuracy (soil-dominated, secondary): "
+        f"{pct(r['pixel_accuracy'])}{acc_paper}.",
+        "",
+    ]
     return "\n".join(lines)
 
 
@@ -80,25 +105,43 @@ def main() -> None:
     seed_everything(cfg["seed"])
     model = build_model({**cfg, "model": {**cfg["model"], "pretrained": None}})  # weights come from checkpoint
     ck = torch.load(args.run / args.checkpoint, map_location="cpu", weights_only=False)
-    model.load_state_dict(ck["model"]); model.to(dev)
+    model.load_state_dict(ck["model"])
+    model.to(dev)
 
-    out = args.run / "eval"; out.mkdir(exist_ok=True)
+    out = args.run / "eval"
+    out.mkdir(exist_ok=True)
     splits = args.splits or cfg["data"]["test_splits"]
     max_samples = args.max_samples if args.max_samples is not None else cfg["data"].get("max_test_samples")
-    md = [f"# Evaluation of `{args.run.name}` ({args.checkpoint}, epoch {ck.get('epoch')})", "",
-          f"image size {cfg['data']['image_size']}, hardware preset `{cfg['hardware']}`, "
-          f"max test samples: {max_samples}", ""]
+    md = [
+        f"# Evaluation of `{args.run.name}` ({args.checkpoint}, epoch {ck.get('epoch')})",
+        "",
+        f"image size {cfg['data']['image_size']}, hardware preset `{cfg['hardware']}`, max test samples: {max_samples}",
+        "",
+    ]
     for split in splits:
-        ds = AI4MarsDataset(cfg["data"]["root"], split, EvalTransform(cfg["data"]["image_size"]),
-                            seed=cfg["seed"], max_samples=max_samples)
-        dl = DataLoader(ds, batch_size=cfg["eval"]["batch_size"], collate_fn=collate_eval,
-                        num_workers=cfg["data"]["num_workers"])
+        ds = AI4MarsDataset(
+            cfg["data"]["root"],
+            split,
+            EvalTransform(cfg["data"]["image_size"]),
+            seed=cfg["seed"],
+            max_samples=max_samples,
+        )
+        dl = DataLoader(
+            ds, batch_size=cfg["eval"]["batch_size"], collate_fn=collate_eval, num_workers=cfg["data"]["num_workers"]
+        )
         r = evaluate(model, dl, dev, amp)
-        r.update(split=split, n_images=len(ds), checkpoint=args.checkpoint, epoch=ck.get("epoch"),
-                 image_size=cfg["data"]["image_size"], max_samples=max_samples)
+        r.update(
+            split=split,
+            n_images=len(ds),
+            checkpoint=args.checkpoint,
+            epoch=ck.get("epoch"),
+            image_size=cfg["data"]["image_size"],
+            max_samples=max_samples,
+        )
         (out / f"{split}.json").write_text(json.dumps(r, indent=2))
-        plot_confusion(np.array(r["confusion_matrix"], dtype=float), f"{args.run.name}\n{split}",
-                       out / f"{split}_confusion.png")
+        plot_confusion(
+            np.array(r["confusion_matrix"], dtype=float), f"{args.run.name}\n{split}", out / f"{split}_confusion.png"
+        )
         md.append(markdown(split, r))
         print(markdown(split, r))
     (out / "summary.md").write_text("\n".join(md))

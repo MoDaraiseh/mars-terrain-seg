@@ -1,4 +1,5 @@
 """Inference API meant to be reused by later milestones (cost map, projection, planning)."""
+
 from __future__ import annotations
 
 import numpy as np

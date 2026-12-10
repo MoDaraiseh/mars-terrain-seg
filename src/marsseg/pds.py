@@ -8,6 +8,7 @@ Facts this relies on (MSLNAV_0XXX/DOCUMENT: GEOMETRIC_CM.TXT and MSL_COORDINATE_
   * ROVER_COORD_SYSTEM_PARMS.ORIGIN_ROTATION_QUATERNION is the RNAV attitude relative to the SITE frame
     (x north, y east, z nadir), scalar first.
 """
+
 from __future__ import annotations
 
 import re
@@ -61,14 +62,15 @@ def _str(v: str) -> str:
 @dataclass(frozen=True)
 class NavcamGeometry:
     """Everything M2 needs from one label."""
+
     product_id: str
     instrument_id: str
     lines: int
     line_samples: int
     first_line: int
     first_line_sample: int
-    model_type: str                 # CAHVOR (expected), CAHV or CAHVORE
-    model_frame: str                # reference frame of the camera model, e.g. ROVER_NAV_FRAME
+    model_type: str  # CAHVOR (expected), CAHV or CAHVORE
+    model_frame: str  # reference frame of the camera model, e.g. ROVER_NAV_FRAME
     C: tuple[float, float, float]
     A: tuple[float, float, float]
     H: tuple[float, float, float]
@@ -84,7 +86,7 @@ class NavcamGeometry:
         return asdict(self)
 
     @classmethod
-    def from_dict(cls, d: dict) -> "NavcamGeometry":
+    def from_dict(cls, d: dict) -> NavcamGeometry:
         return cls(**{k: (tuple(v) if isinstance(v, list) else v) for k, v in d.items()})
 
 
@@ -97,21 +99,34 @@ def geometry_from_label(text: str) -> NavcamGeometry:
     comps = [_floats(cam[f"MODEL_COMPONENT_{i}"]) for i in range(1, 7) if f"MODEL_COMPONENT_{i}" in cam]
     rover = odl.get("ROVER_COORD_SYSTEM_PARMS", {})
     rd, sd = odl.get("ROVER_DERIVED_GEOMETRY_PARMS", {}), odl.get("SITE_DERIVED_GEOMETRY_PARMS", {})
+
     def elev(g: dict) -> float | None:  # may be "UNK" in some labels
         v = _floats(g.get("INSTRUMENT_ELEVATION", ""))
         return v[0] if v else None
+
     return NavcamGeometry(
         product_id=_str(top.get("PRODUCT_ID", "")),
         instrument_id=_str(top.get("INSTRUMENT_ID", "")),
-        lines=int(img.get("LINES", 0)), line_samples=int(img.get("LINE_SAMPLES", 0)),
-        first_line=int(img.get("FIRST_LINE", 1)), first_line_sample=int(img.get("FIRST_LINE_SAMPLE", 1)),
-        model_type=model, model_frame=_str(cam.get("REFERENCE_COORD_SYSTEM_NAME", "")),
-        C=comps[0], A=comps[1], H=comps[2], V=comps[3],
+        lines=int(img.get("LINES", 0)),
+        line_samples=int(img.get("LINE_SAMPLES", 0)),
+        first_line=int(img.get("FIRST_LINE", 1)),
+        first_line_sample=int(img.get("FIRST_LINE_SAMPLE", 1)),
+        model_type=model,
+        model_frame=_str(cam.get("REFERENCE_COORD_SYSTEM_NAME", "")),
+        C=comps[0],
+        A=comps[1],
+        H=comps[2],
+        V=comps[3],
         O=comps[4] if model.startswith("CAHVOR") else None,
         R=comps[5] if model.startswith("CAHVOR") else None,
-        rover_quaternion=_floats(rover["ORIGIN_ROTATION_QUATERNION"]) if "ORIGIN_ROTATION_QUATERNION" in rover else None,
-        rover_reference_frame=_str(rover["REFERENCE_COORD_SYSTEM_NAME"]) if "REFERENCE_COORD_SYSTEM_NAME" in rover else None,
-        rover_instrument_elevation_deg=elev(rd), site_instrument_elevation_deg=elev(sd),
+        rover_quaternion=_floats(rover["ORIGIN_ROTATION_QUATERNION"])
+        if "ORIGIN_ROTATION_QUATERNION" in rover
+        else None,
+        rover_reference_frame=_str(rover["REFERENCE_COORD_SYSTEM_NAME"])
+        if "REFERENCE_COORD_SYSTEM_NAME" in rover
+        else None,
+        rover_instrument_elevation_deg=elev(rd),
+        site_instrument_elevation_deg=elev(sd),
     )
 
 
@@ -122,15 +137,16 @@ def index_columns(index_lbl_text: str) -> dict[str, tuple[int, int]]:
     sizes = re.findall(r"^\s*BYTES\s*=\s*(\d+)", index_lbl_text, re.M)
     if not (len(names) == len(starts) == len(sizes)):
         raise ValueError("could not parse INDEX.LBL column definitions")
-    return {n: (int(s) - 1, int(s) - 1 + int(b)) for n, s, b in zip(names, starts, sizes)}
+    return {n: (int(s) - 1, int(s) - 1 + int(b)) for n, s, b in zip(names, starts, sizes, strict=True)}
 
 
 def label_paths(index_rows: list[str], columns: dict[str, tuple[int, int]]) -> dict[str, str]:
     """{product_id: relative label path} from INDEX.TAB rows."""
-    get = lambda r, n: r[columns[n][0]:columns[n][1]].strip().strip('"').strip()
+    get = lambda r, n: r[columns[n][0] : columns[n][1]].strip().strip('"').strip()
     return {get(r, "PRODUCT_ID"): get(r, "PATH_NAME") + get(r, "FILE_NAME") for r in index_rows}
 
 
 def load_cameras(path: str | Path) -> dict[str, NavcamGeometry]:
     import json
+
     return {k: NavcamGeometry.from_dict(v) for k, v in json.loads(Path(path).read_text()).items()}

@@ -42,7 +42,8 @@ def test_nonzero_mask_values_count_as_masked():
 
 
 def test_none_masks_and_no_mutation():
-    l = lab(); before = l.copy()
+    l = lab()
+    before = l.copy()
     rover = np.zeros_like(l)
     t = build_target(l, None, rover)
     assert np.array_equal(l, before)
@@ -55,7 +56,8 @@ def test_rgb_label_with_equal_channels_is_accepted():
 
 
 def test_rgb_label_with_different_channels_is_rejected():
-    l3 = np.repeat(lab()[..., None], 3, axis=2); l3[0, 0, 1] = 2
+    l3 = np.repeat(lab()[..., None], 3, axis=2)
+    l3[0, 0, 1] = 2
     with pytest.raises(ValueError):
         build_target(l3)
 

@@ -1,4 +1,5 @@
 """Training and evaluation loops."""
+
 from __future__ import annotations
 
 import math
@@ -15,9 +16,11 @@ from .model import upsample
 
 def collate_eval(batch: list[dict]) -> dict:
     """Images are all resized to the same size; native-resolution targets may differ, so keep a list."""
-    return {"image": torch.stack([b["image"] for b in batch]),
-            "target": [b["target"] for b in batch],
-            "stem": [b["stem"] for b in batch]}
+    return {
+        "image": torch.stack([b["image"] for b in batch]),
+        "target": [b["target"] for b in batch],
+        "stem": [b["stem"] for b in batch],
+    }
 
 
 def poly_lr_lambda(total_steps: int, warmup_steps: int, power: float = 1.0):
@@ -26,11 +29,21 @@ def poly_lr_lambda(total_steps: int, warmup_steps: int, power: float = 1.0):
             return (step + 1) / warmup_steps
         progress = min(1.0, (step - warmup_steps) / max(1, total_steps - warmup_steps))
         return (1 - progress) ** power
+
     return f
 
 
-def train_one_epoch(model, loader: DataLoader, optimizer, scheduler, scaler, device: str, amp: bool,
-                    class_weights: torch.Tensor | None = None, log_every: int = 50) -> dict:
+def train_one_epoch(
+    model,
+    loader: DataLoader,
+    optimizer,
+    scheduler,
+    scaler,
+    device: str,
+    amp: bool,
+    class_weights: torch.Tensor | None = None,
+    log_every: int = 50,
+) -> dict:
     model.train()
     total, n = 0.0, 0
     pbar = tqdm(loader, desc="train", leave=False)
@@ -49,7 +62,8 @@ def train_one_epoch(model, loader: DataLoader, optimizer, scheduler, scaler, dev
         scaler.step(optimizer)
         scaler.update()
         scheduler.step()
-        total += loss.item(); n += 1
+        total += loss.item()
+        n += 1
         if step % log_every == 0:
             pbar.set_postfix(loss=f"{loss.item():.4f}", lr=f"{scheduler.get_last_lr()[0]:.2e}")
     return {"train_loss": total / max(1, n), "train_steps": n}
@@ -65,7 +79,7 @@ def evaluate(model, loader: DataLoader, device: str, amp: bool) -> dict:
         with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=amp):
             logits = model(x)
         for i, t in enumerate(batch["target"]):
-            pred = upsample(logits[i:i + 1].float(), t.shape[-2:]).argmax(1)[0]
+            pred = upsample(logits[i : i + 1].float(), t.shape[-2:]).argmax(1)[0]
             cm.update(pred.cpu(), t)
     return cm.compute()
 

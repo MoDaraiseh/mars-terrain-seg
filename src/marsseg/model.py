@@ -1,4 +1,5 @@
 """Model factory. SegFormer-B0 (MiT-b0 ImageNet encoder + new 4-class all-MLP decoder)."""
+
 from __future__ import annotations
 
 import torch
@@ -32,8 +33,10 @@ class SegFormer(nn.Module):
     def param_groups(self, lr: float, head_lr_mult: float, weight_decay: float) -> list[dict]:
         enc = [p for p in self.net.segformer.parameters() if p.requires_grad]
         head = [p for p in self.net.decode_head.parameters() if p.requires_grad]
-        return [{"params": enc, "lr": lr, "weight_decay": weight_decay},
-                {"params": head, "lr": lr * head_lr_mult, "weight_decay": weight_decay}]
+        return [
+            {"params": enc, "lr": lr, "weight_decay": weight_decay},
+            {"params": head, "lr": lr * head_lr_mult, "weight_decay": weight_decay},
+        ]
 
 
 def build_model(cfg: dict) -> SegFormer:

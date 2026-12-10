@@ -1,9 +1,10 @@
 """Train a segmentation model. Every run writes config.yaml, env.json, metrics.jsonl and checkpoints to runs/<id>/.
 
-    python scripts/train.py --config configs/segformer_b0.yaml                 # preset picked from device
-    python scripts/train.py --config configs/segformer_b0.yaml --preset t4 --set train.epochs=30
-    python scripts/train.py --resume runs/<id>                                 # continue after a Colab disconnect
+python scripts/train.py --config configs/segformer_b0.yaml                 # preset picked from device
+python scripts/train.py --config configs/segformer_b0.yaml --preset t4 --set train.epochs=30
+python scripts/train.py --resume runs/<id>                                 # continue after a Colab disconnect
 """
+
 from __future__ import annotations
 
 import argparse
@@ -37,8 +38,12 @@ def main() -> None:
     p.add_argument("--preset", default=None, help="hardware preset name (default: from config / device)")
     p.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE", help="dotted config overrides")
     p.add_argument("--resume", type=Path, default=None, help="run directory to resume (uses its saved config)")
-    p.add_argument("--stop-after-epoch", type=int, default=None,
-                   help="exit cleanly after this epoch index (e.g. to fit a time-limited Colab session); resume later")
+    p.add_argument(
+        "--stop-after-epoch",
+        type=int,
+        default=None,
+        help="exit cleanly after this epoch index (e.g. to fit a time-limited Colab session); resume later",
+    )
     args = p.parse_args()
 
     if args.resume:
@@ -56,17 +61,38 @@ def main() -> None:
     seed_everything(cfg["seed"])
     d, t, dev = cfg["data"], cfg["train"], cfg["device"]
     root = Path(d["root"])
-    train_tf = TrainTransform(size=d["image_size"], zoom_min=d["zoom_min"], zoom_max=d["zoom_max"],
-                              hflip_p=d["hflip_p"], brightness=d["brightness"], contrast=d["contrast"])
+    train_tf = TrainTransform(
+        size=d["image_size"],
+        zoom_min=d["zoom_min"],
+        zoom_max=d["zoom_max"],
+        hflip_p=d["hflip_p"],
+        brightness=d["brightness"],
+        contrast=d["contrast"],
+    )
     train_ds = AI4MarsDataset(root, d["train_split"], train_tf, seed=cfg["seed"], max_samples=d["max_train_samples"])
-    val_ds = AI4MarsDataset(root, d["val_split"], EvalTransform(d["image_size"]), seed=cfg["seed"],
-                            max_samples=d["max_val_samples"])
+    val_ds = AI4MarsDataset(
+        root, d["val_split"], EvalTransform(d["image_size"]), seed=cfg["seed"], max_samples=d["max_val_samples"]
+    )
     g = torch.Generator().manual_seed(cfg["seed"])
     pin = dev == "cuda"
-    train_dl = DataLoader(train_ds, batch_size=t["batch_size"], shuffle=True, generator=g, drop_last=True,
-                          num_workers=d["num_workers"], pin_memory=pin, persistent_workers=d["num_workers"] > 0)
-    val_dl = DataLoader(val_ds, batch_size=cfg["eval"]["batch_size"], shuffle=False, collate_fn=collate_eval,
-                        num_workers=d["num_workers"], pin_memory=pin)
+    train_dl = DataLoader(
+        train_ds,
+        batch_size=t["batch_size"],
+        shuffle=True,
+        generator=g,
+        drop_last=True,
+        num_workers=d["num_workers"],
+        pin_memory=pin,
+        persistent_workers=d["num_workers"] > 0,
+    )
+    val_dl = DataLoader(
+        val_ds,
+        batch_size=cfg["eval"]["batch_size"],
+        shuffle=False,
+        collate_fn=collate_eval,
+        num_workers=d["num_workers"],
+        pin_memory=pin,
+    )
     if len(train_dl) == 0:
         raise ValueError("training set smaller than one batch")
     print(f"train samples: {len(train_ds)}  val samples: {len(val_ds)}  steps/epoch: {len(train_dl)}")
@@ -86,9 +112,12 @@ def main() -> None:
     last = run / "last.pt"
     if args.resume and last.exists():
         ck = torch.load(last, map_location=dev, weights_only=False)
-        model.load_state_dict(ck["model"]); opt.load_state_dict(ck["optimizer"])
-        sched.load_state_dict(ck["scheduler"]); scaler.load_state_dict(ck["scaler"])
-        torch.set_rng_state(ck["torch_rng"]); g.set_state(ck["loader_rng"])
+        model.load_state_dict(ck["model"])
+        opt.load_state_dict(ck["optimizer"])
+        sched.load_state_dict(ck["scheduler"])
+        scaler.load_state_dict(ck["scaler"])
+        torch.set_rng_state(ck["torch_rng"])
+        g.set_state(ck["loader_rng"])
         start_epoch, best = ck["epoch"] + 1, ck["best_val_miou"]
         print(f"resumed at epoch {start_epoch}")
 
@@ -105,9 +134,19 @@ def main() -> None:
         rec["seconds"] = round(time.time() - t0, 1)
         append_jsonl(run / "metrics.jsonl", rec)
         print(json.dumps({k: rec[k] for k in rec if k != "val_iou"}))
-        torch.save({"model": model.state_dict(), "optimizer": opt.state_dict(), "scheduler": sched.state_dict(),
-                    "scaler": scaler.state_dict(), "epoch": epoch, "best_val_miou": best,
-                    "torch_rng": torch.get_rng_state(), "loader_rng": g.get_state()}, last)
+        torch.save(
+            {
+                "model": model.state_dict(),
+                "optimizer": opt.state_dict(),
+                "scheduler": sched.state_dict(),
+                "scaler": scaler.state_dict(),
+                "epoch": epoch,
+                "best_val_miou": best,
+                "torch_rng": torch.get_rng_state(),
+                "loader_rng": g.get_state(),
+            },
+            last,
+        )
         if args.stop_after_epoch is not None and epoch >= args.stop_after_epoch and epoch + 1 < t["epochs"]:
             print(f"stopping after epoch {epoch} as requested; continue with --resume {run}")
             return

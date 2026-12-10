@@ -6,6 +6,7 @@ max_samples limit are skipped, so smoke-test numbers can never reach the table.
     python scripts/results_table.py                 # prints markdown
     python scripts/results_table.py --split test_min1
 """
+
 from __future__ import annotations
 
 import argparse
@@ -31,11 +32,18 @@ def main() -> None:
         cfg = yaml.safe_load((f.parents[1] / "config.yaml").read_text())
         if cfg.get("hardware") == "cpu_smoke" or r.get("max_samples") or r["n_images"] != EXPECTED_TEST_IMAGES:
             continue
-        rows.append(f"| `{f.parents[1].name}` | {cfg['data']['image_size']} | {r['epoch'] + 1} | **{pct(r['mIoU'])}** | "
-                    + " | ".join(pct(r["iou"][c]) for c in CLASS_NAMES)
-                    + f" | {pct(r['mean_recall'])} | {pct(r['pixel_accuracy'])} |")
-    head = ("| run | input px | best epoch | mIoU | " + " | ".join(f"IoU {c}" for c in CLASS_NAMES)
-            + " | mean recall | pixel acc. |\n|---" + "|---" * (len(CLASS_NAMES) + 5) + "|")
+        rows.append(
+            f"| `{f.parents[1].name}` | {cfg['data']['image_size']} | {r['epoch'] + 1} | **{pct(r['mIoU'])}** | "
+            + " | ".join(pct(r["iou"][c]) for c in CLASS_NAMES)
+            + f" | {pct(r['mean_recall'])} | {pct(r['pixel_accuracy'])} |"
+        )
+    head = (
+        "| run | input px | best epoch | mIoU | "
+        + " | ".join(f"IoU {c}" for c in CLASS_NAMES)
+        + " | mean recall | pixel acc. |\n|---"
+        + "|---" * (len(CLASS_NAMES) + 5)
+        + "|"
+    )
     print(f"Split: `{args.split}`\n\n{head}")
     print("\n".join(rows) if rows else "| _no full evaluation yet_ |" + " |" * (len(CLASS_NAMES) + 5))
 

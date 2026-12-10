@@ -12,6 +12,7 @@ same place never land on both sides; among many seeded candidate group sets of t
 whose class mix is closest to the whole pool is kept. Training rows whose image also appears in any
 test split are dropped. Each index row also carries the image's per-class pixel counts after masking.
 """
+
 from __future__ import annotations
 
 import csv
@@ -94,7 +95,9 @@ def test_image_stems(raw_dir: Path) -> set[str]:
     return stems
 
 
-def extract_split(raw_dir: Path, out_dir: Path, split: str, exclude: set[str] | None = None) -> tuple[list[dict], Counter]:
+def extract_split(
+    raw_dir: Path, out_dir: Path, split: str, exclude: set[str] | None = None
+) -> tuple[list[dict], Counter]:
     files = sorted(raw_dir.glob(f"{split}-*.parquet"))
     if not files:
         raise FileNotFoundError(f"no parquet files for split '{split}' in {raw_dir}")
@@ -121,15 +124,17 @@ def extract_split(raw_dir: Path, out_dir: Path, split: str, exclude: set[str] | 
         if not (has_rov and has_rng):
             stats["missing_rover_or_range_mask"] += 1
         counts = class_pixels(_cell_bytes(r["label_mask"]), _cell_bytes(r["rover_mask"]), _cell_bytes(r["range_mask"]))
-        rows.append({
-            **{f"px_{c}": n for c, n in zip(CLASS_NAMES, counts)},
-            "stem": stem,
-            "image": str(img.relative_to(out_dir)),
-            "label": str(lab.relative_to(out_dir)),
-            "rover": str(rov.relative_to(out_dir)) if has_rov else "",
-            "range": str(rng.relative_to(out_dir)) if has_rng else "",
-            "group": location_group(stem),
-        })
+        rows.append(
+            {
+                **{f"px_{c}": n for c, n in zip(CLASS_NAMES, counts, strict=True)},
+                "stem": stem,
+                "image": img.relative_to(out_dir).as_posix(),
+                "label": lab.relative_to(out_dir).as_posix(),
+                "rover": rov.relative_to(out_dir).as_posix() if has_rov else "",
+                "range": rng.relative_to(out_dir).as_posix() if has_rng else "",
+                "group": location_group(stem),
+            }
+        )
         stats["kept"] += 1
     return rows, stats
 
@@ -139,7 +144,9 @@ def _class_mix(rows: list[dict]) -> np.ndarray:
     return c / c.sum() if c.sum() > 0 else c
 
 
-def group_split(rows: list[dict], val_fraction: float, seed: int, n_candidates: int = 2000) -> tuple[list[dict], list[dict]]:
+def group_split(
+    rows: list[dict], val_fraction: float, seed: int, n_candidates: int = 2000
+) -> tuple[list[dict], list[dict]]:
     """Hold out whole location groups as validation.
 
     Each candidate shuffles the groups (seeded) and adds them until ~val_fraction of the images are
@@ -154,8 +161,11 @@ def group_split(rows: list[dict], val_fraction: float, seed: int, n_candidates: 
     for r in rows:
         by_group.setdefault(r["group"], []).append(r)
     pool_mix = _class_mix(rows) if has_px else None
-    group_px = {g: np.array([sum(int(r[f"px_{k}"]) for r in by_group[g]) for k in CLASS_NAMES], float)
-                for g in groups} if has_px else {}
+    group_px = (
+        {g: np.array([sum(int(r[f"px_{k}"]) for r in by_group[g]) for k in CLASS_NAMES], float) for g in groups}
+        if has_px
+        else {}
+    )
 
     rng = np.random.default_rng(seed)
     best, best_score = None, np.inf
@@ -167,7 +177,8 @@ def group_split(rows: list[dict], val_fraction: float, seed: int, n_candidates: 
                 break
             if n + counts[g] > 1.5 * target:  # skip groups that would overshoot badly
                 continue
-            chosen.append(g); n += counts[g]
+            chosen.append(g)
+            n += counts[g]
         if has_px:
             px = sum(group_px[g] for g in chosen)
             score = float(np.abs(px / px.sum() - pool_mix).sum()) if px.sum() > 0 else np.inf

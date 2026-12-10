@@ -24,18 +24,23 @@ def test_parses_camera_model_from_real_label():
 
 
 def test_multiline_tuples_and_comments():
-    odl = parse_odl('/* c */\nGROUP = G\n  K = (1.0,\n       2.0)\nEND_GROUP = G\nEND\n')
+    odl = parse_odl("/* c */\nGROUP = G\n  K = (1.0,\n       2.0)\nEND_GROUP = G\nEND\n")
     assert odl["G"]["K"] == "(1.0, 2.0)"
 
 
 def test_round_trip_dict():
     from marsseg.pds import NavcamGeometry
+
     g = geometry_from_label(LABEL)
     assert NavcamGeometry.from_dict(g.to_dict()) == g
 
 
 def test_index_columns_and_paths():
-    lbl = """  NAME = PATH_NAME\n  START_BYTE = 2\n  BYTES = 4\n  NAME = FILE_NAME\n  START_BYTE = 9\n  BYTES = 5\n  NAME = PRODUCT_ID\n  START_BYTE = 17\n  BYTES = 3\n"""
+    lbl = (
+        "  NAME = PATH_NAME\n  START_BYTE = 2\n  BYTES = 4\n"
+        "  NAME = FILE_NAME\n  START_BYTE = 9\n  BYTES = 5\n"
+        "  NAME = PRODUCT_ID\n  START_BYTE = 17\n  BYTES = 3\n"
+    )
     cols = index_columns(lbl)
     row = '"D/S/","f.LBL","P1"'
     assert label_paths([row], cols) == {"P1": "D/S/f.LBL"}

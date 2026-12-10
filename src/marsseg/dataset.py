@@ -1,8 +1,9 @@
 """PyTorch dataset over the prepared AI4Mars files."""
+
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 import numpy as np
 from PIL import Image
@@ -28,8 +29,9 @@ class AI4MarsDataset(Dataset):
     so the ignored region is exactly what the dataset defines.
     """
 
-    def __init__(self, root: str | Path, split: str, transform: Callable, seed: int = 0,
-                 max_samples: int | None = None):
+    def __init__(
+        self, root: str | Path, split: str, transform: Callable, seed: int = 0, max_samples: int | None = None
+    ):
         self.root = Path(root)
         rows = read_index(self.root / "index" / f"{split}.csv")
         if max_samples is not None and max_samples < len(rows):

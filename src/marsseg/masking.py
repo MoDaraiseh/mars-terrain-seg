@@ -5,6 +5,7 @@ Rules (applied identically for the loss and the metrics):
   * rover_mask != 0  (rover body visible)                                -> IGNORE_INDEX
   * range_mask != 0  (beyond 30 m)                                       -> IGNORE_INDEX
 """
+
 from __future__ import annotations
 
 import numpy as np

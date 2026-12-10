@@ -1,5 +1,6 @@
 """Confusion-matrix based segmentation metrics. Pixels equal to IGNORE_INDEX in the target are
 excluded, so the same ignore rules as the loss apply."""
+
 from __future__ import annotations
 
 import numpy as np
@@ -24,7 +25,7 @@ class ConfusionMatrix:
         p = pred[valid].to(torch.int64).cpu()
         if t.numel() and (t.max() >= self.n or t.min() < 0):
             raise ValueError("target contains values outside the class range that are not IGNORE_INDEX")
-        self.mat += torch.bincount(t * self.n + p, minlength=self.n ** 2).reshape(self.n, self.n)
+        self.mat += torch.bincount(t * self.n + p, minlength=self.n**2).reshape(self.n, self.n)
 
     def compute(self) -> dict:
         m = self.mat.double().numpy()
@@ -39,12 +40,12 @@ class ConfusionMatrix:
         total = m.sum()
         return {
             "mIoU": float(np.nanmean(iou)) if np.any(~np.isnan(iou)) else float("nan"),
-            "iou": dict(zip(CLASS_NAMES, map(float, iou))),
-            "recall": dict(zip(CLASS_NAMES, map(float, recall))),
-            "precision": dict(zip(CLASS_NAMES, map(float, precision))),
+            "iou": dict(zip(CLASS_NAMES, map(float, iou), strict=True)),
+            "recall": dict(zip(CLASS_NAMES, map(float, recall), strict=True)),
+            "precision": dict(zip(CLASS_NAMES, map(float, precision), strict=True)),
             "mean_recall": float(np.nanmean(recall)) if np.any(~np.isnan(recall)) else float("nan"),
             "pixel_accuracy": float(tp.sum() / total) if total > 0 else float("nan"),
-            "gt_pixels": dict(zip(CLASS_NAMES, map(int, gt))),
+            "gt_pixels": dict(zip(CLASS_NAMES, map(int, gt), strict=True)),
             "valid_pixels": int(total),
             "confusion_matrix": m.astype(np.int64).tolist(),
         }

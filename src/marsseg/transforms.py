@@ -1,5 +1,6 @@
 """Joint image/target transforms. Targets are only ever resized with nearest-neighbour,
 so the IGNORE_INDEX value survives resizing, cropping and flipping unchanged."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -38,6 +39,7 @@ class TrainTransform:
     image); zoom = 2.0 doubles that (for 1024 px images and size=512, native resolution).
     No vertical flips or rotations: rover images have a consistent horizon / perspective.
     """
+
     size: int = 512
     zoom_min: float = 1.0
     zoom_max: float = 2.0
@@ -56,8 +58,8 @@ class TrainTransform:
         h, w = img.shape
         y0 = int(rng.integers(0, h - self.size + 1))
         x0 = int(rng.integers(0, w - self.size + 1))
-        img = img[y0:y0 + self.size, x0:x0 + self.size]
-        target = target[y0:y0 + self.size, x0:x0 + self.size]
+        img = img[y0 : y0 + self.size, x0 : x0 + self.size]
+        target = target[y0 : y0 + self.size, x0 : x0 + self.size]
         if rng.random() < self.hflip_p:
             img, target = img[:, ::-1], target[:, ::-1]
         img = self._jitter(img, rng)
@@ -86,6 +88,7 @@ class TrainTransform:
 class EvalTransform:
     """Resize the image to size x size. The target is returned at its native resolution so that
     metrics are computed on the original 1024x1024 labels, independent of the model input size."""
+
     size: int = 512
 
     def __call__(self, img: np.ndarray, target: np.ndarray, rng: np.random.Generator | None = None):
