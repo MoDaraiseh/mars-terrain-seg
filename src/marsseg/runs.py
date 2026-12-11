@@ -25,6 +25,22 @@ def seed_everything(seed: int) -> None:
     torch.backends.cudnn.benchmark = False
 
 
+def get_rng_states() -> dict:
+    """torch's CPU and (if present) per-GPU RNG states, for last.pt. The GPU state drives SegFormer's drop path."""
+    return {
+        "torch_rng": torch.get_rng_state(),
+        "cuda_rng": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
+    }
+
+
+def set_rng_states(states: dict) -> None:
+    """Restore what get_rng_states saved. GPU states are skipped if absent (older or CPU checkpoints) or no GPU."""
+    torch.set_rng_state(states["torch_rng"])
+    cuda = states.get("cuda_rng")
+    if cuda and torch.cuda.is_available():
+        torch.cuda.set_rng_state_all(cuda[: torch.cuda.device_count()])
+
+
 _REPO_DIR = Path(__file__).resolve().parents[2]  # src/marsseg/runs.py -> repository root
 
 

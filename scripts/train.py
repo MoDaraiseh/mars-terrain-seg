@@ -20,7 +20,7 @@ from marsseg.config import load_config, resolve_device
 from marsseg.dataset import AI4MarsDataset
 from marsseg.engine import collate_eval, composition_weights, evaluate, poly_lr_lambda, train_one_epoch
 from marsseg.model import build_model
-from marsseg.runs import append_jsonl, make_run_dir, seed_everything
+from marsseg.runs import append_jsonl, get_rng_states, make_run_dir, seed_everything, set_rng_states
 from marsseg.transforms import EvalTransform, TrainTransform
 
 
@@ -117,7 +117,7 @@ def main() -> None:
         opt.load_state_dict(ck["optimizer"])
         sched.load_state_dict(ck["scheduler"])
         scaler.load_state_dict(ck["scaler"])
-        torch.set_rng_state(ck["torch_rng"])
+        set_rng_states(ck)
         g.set_state(ck["loader_rng"])
         start_epoch, best = ck["epoch"] + 1, ck["best_val_miou"]
         print(f"resumed at epoch {start_epoch}")
@@ -143,7 +143,7 @@ def main() -> None:
                 "scaler": scaler.state_dict(),
                 "epoch": epoch,
                 "best_val_miou": best,
-                "torch_rng": torch.get_rng_state(),
+                **get_rng_states(),
                 "loader_rng": g.get_state(),
             },
             last,

@@ -30,3 +30,24 @@ def test_model_and_predict_shapes_offline():
     cls, probs = predict(model, np.zeros((50, 70), np.uint8), size=64)
     assert cls.shape == (50, 70) and probs.shape == (4, 50, 70)
     assert np.allclose(probs.sum(0), 1, atol=1e-4)
+
+
+def test_rng_states_round_trip_through_checkpoint(tmp_path):
+    from marsseg.runs import get_rng_states, set_rng_states
+
+    torch.manual_seed(1)
+    torch.save(get_rng_states(), tmp_path / "last.pt")
+    expected = torch.rand(5)
+    torch.rand(3)  # move the generator on, as training would
+    set_rng_states(torch.load(tmp_path / "last.pt", map_location="cpu", weights_only=False))
+    assert torch.equal(torch.rand(5), expected)
+
+
+def test_rng_states_accepts_checkpoint_without_cuda_state():
+    from marsseg.runs import set_rng_states
+
+    torch.manual_seed(2)
+    old = {"torch_rng": torch.get_rng_state()}  # last.pt written before cuda_rng was saved
+    expected = torch.rand(4)
+    set_rng_states(old)
+    assert torch.equal(torch.rand(4), expected)
