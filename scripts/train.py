@@ -111,7 +111,8 @@ def main() -> None:
     start_epoch, best = 0, -1.0
     last = run / "last.pt"
     if args.resume and last.exists():
-        ck = torch.load(last, map_location=dev, weights_only=False)
+        # CPU first: RNG states must be CPU tensors; load_state_dict moves weights and optimizer state to dev
+        ck = torch.load(last, map_location="cpu", weights_only=False)
         model.load_state_dict(ck["model"])
         opt.load_state_dict(ck["optimizer"])
         sched.load_state_dict(ck["scheduler"])
